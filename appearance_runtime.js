@@ -16,7 +16,7 @@
     Object.entries(vars).forEach(([k,v])=>root.style.setProperty(k,v));
     const style=document.createElement("style");
     style.textContent = `
-      html,body,button,input,textarea,select,#logo,#logo span,.file-btn,.tool-btn,.tool-label,.tab-name,.mono,
+      body *:not(svg):not(path),html,body,button,input,textarea,select,#logo,#logo span,.file-btn,.tool-btn,.tool-label,.tab-name,.mono,
       #readout,#zoomPct,#zoomBar,.settings-head,.setting-field,.settings-note,.check-field,
       .conn-action-bar span,.sync-conflict-title,.sync-conflict-choice,.sync-merge-text,.sync-delete-confirm,.sync-apply,.sync-error {
         font-family:var(--ploskost-font)!important;
