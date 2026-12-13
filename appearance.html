@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090B18">
+<title>Ploskost — внешний вид</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@400;500;600;700&family=Golos+Text:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#090B18;--panel:#11152A;--panel2:#191E38;--line:#30375D;--text:#F0EDFF;--muted:#9B9BB9;--accent:#00D9E8;--font:'Fira Code',monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 var(--font);min-height:100vh}
+button,select,input{font:inherit}button{cursor:pointer;color:var(--text);background:#191D32;border:1px solid #343B5D;padding:9px 12px;border-radius:4px}button:hover{border-color:var(--accent)}
+header{height:58px;display:flex;align-items:center;gap:14px;padding:0 22px;border-bottom:1px solid #292F4D;background:#0D1020}
+.brand{font-weight:600;letter-spacing:.1em}.crumb{color:var(--muted);font-size:12px}.wrap{max-width:1120px;margin:0 auto;padding:34px 24px 60px}
+h1{font-size:24px;font-weight:500;letter-spacing:-.04em;margin:0 0 5px}h2{font-size:16px;font-weight:500;margin:0 0 5px}.sub{color:var(--muted);font-size:12px;margin:0 0 24px}
+.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:22px;align-items:start}
+.section{border:1px solid #303653;background:#101426;padding:18px;margin-bottom:16px}
+.section-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}.hint{font-size:11px;color:var(--muted)}
+.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.theme{border:1px solid #343A5A;background:#14192D;padding:9px;text-align:left;border-radius:3px}.theme[aria-pressed=true]{border:2px solid var(--accent);padding:8px}
+.art{height:82px;position:relative;overflow:hidden;margin-bottom:9px;border:1px solid #ffffff20;background:linear-gradient(160deg,var(--sky1),var(--sky2) 65%,var(--sky3))}.art:before{content:"";position:absolute;left:-4%;right:-4%;bottom:-1px;height:58%;background:var(--silhouette);clip-path:polygon(0 42%,8% 42%,8% 20%,14% 20%,14% 55%,22% 55%,22% 5%,31% 5%,31% 48%,39% 48%,39% 25%,46% 25%,46% 62%,55% 62%,55% 0,64% 0,64% 42%,72% 42%,72% 17%,80% 17%,80% 54%,89% 54%,89% 29%,96% 29%,96% 48%,100% 48%,100% 100%,0 100%)}.art:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--horizon);box-shadow:0 0 15px var(--horizon)}.art i{position:absolute;width:3px;height:3px;background:var(--stars);box-shadow:18px 15px var(--stars),57px 8px var(--stars),92px 24px var(--stars),135px 12px var(--stars),190px 19px var(--stars);top:9px;left:12px}.swatches{display:flex;gap:4px;margin-bottom:9px}.swatches i{height:34px;flex:1;display:block}
+.theme-name{font-size:13px;font-weight:600}.theme-desc{font-size:10px;color:var(--muted);margin-top:3px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.field select{width:100%;padding:10px;background:#0B1020;color:var(--text);border:1px solid #343A5A;border-radius:3px}
+input[type=range]{width:100%;accent-color:var(--accent)}.range-line{display:flex;justify-content:space-between;align-items:center;font-size:12px}
+.preview{min-height:350px;border:1px solid #343A5A;padding:16px;position:sticky;top:18px;background:var(--preview-bg)}
+.preview-top{display:flex;align-items:center;justify-content:space-between;font-size:11px;margin-bottom:20px}
+.preview-tools{display:flex;flex-direction:column;gap:12px;width:34px;float:left;margin-right:14px;color:var(--preview-muted);font-size:16px}
+.sample{padding:13px;margin:0 0 12px;border:1px solid var(--sample-border);background:var(--sample-bg);color:var(--sample-text);max-width:300px}
+.sample:nth-of-type(3){margin-left:48px}.sample strong{display:block;font-weight:600;margin-bottom:6px}.sample small{font-size:11px;opacity:.82}
+.preview-caption{clear:both;padding-top:18px;color:var(--preview-muted);font-size:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.primary{background:var(--accent);color:#071018;border-color:var(--accent);font-weight:600}
+.status{color:var(--muted);font-size:11px;align-self:center}
+@media(max-width:760px){.wrap{padding:24px 14px}.layout{grid-template-columns:1fr}.preview{position:static;min-height:280px}.fields{grid-template-columns:1fr}header{padding:0 14px}}
+</style>
+</head>
+<body>
+<header><span class="brand">PLOSKOST</span><span class="crumb">/ Настройки / Внешний вид</span><span style="flex:1"></span><a href="./index.html" style="color:var(--muted);font-size:12px;text-decoration:none">Вернуться в редактор ↗</a></header>
+<main class="wrap">
+<h1>Внешний вид</h1><p class="sub">Настрой оформление рабочей плоскости. Изменения можно смешивать и сохранять.</p>
+<div class="layout">
+<div>
+<section class="section">
+<div class="section-head"><div><h2>Темы</h2><div class="hint">Выбери общую цветовую атмосферу.</div></div></div>
+<div class="theme-grid" id="themes"></div>
+</section>
+<section class="section">
+<div class="section-head"><div><h2>Смешать палитры</h2><div class="hint">Фон и цвета блоков выбираются независимо.</div></div></div>
+<div class="fields">
+<div class="field"><label for="backgroundTheme">Фон и интерфейс</label><select id="backgroundTheme"></select></div>
+<div class="field"><label for="blockTheme">Цвета блоков</label><select id="blockTheme"></select></div>
+</div>
+<div class="hint" style="margin-top:12px">Например, можно оставить холодный фон Frozen city, а блоки взять из Electric pulse.</div>
+</section>
+<section class="section">
+<div class="section-head"><div><h2>Типографика</h2><div class="hint">Основной шрифт редактора и текста блоков.</div></div></div>
+<div class="fields">
+<div class="field"><label for="fontFamily">Гарнитура</label><select id="fontFamily"><option>Fira Code</option><option>Fira Sans</option><option>Golos Text</option><option>IBM Plex Sans</option><option>Source Sans 3</option></select></div>
+<div class="field"><label for="fontSize">Размер текста блоков</label><div class="range-line"><span>12 px</span><strong id="fontSizeValue">16 px</strong><span>24 px</span></div><input id="fontSize" type="range" min="12" max="24" value="16"></div>
+</div>
+</section>
+<section class="section">
+<div class="section-head"><div><h2>Геометрия</h2><div class="hint">Без стандартных пухлых карточек.</div></div></div>
+<div class="field"><label for="cornerStyle">Углы блоков и панелей</label><select id="cornerStyle"><option value="0">Прямые</option><option value="3" selected>Минимальные</option><option value="7">Умеренные</option></select></div>
+<div class="actions"><button class="primary" id="save">Сохранить оформление</button><button id="reset">Сбросить</button><span class="status" id="status" aria-live="polite"></span></div>
+</section>
+</div>
+<aside class="preview" id="preview">
+<div class="preview-top"><span>PLOSKOST / ПЛОСКОСТЬ</span><span>100%</span></div>
+<div class="preview-tools"><span>⌖</span><span>＋</span><span>↗</span><span>▧</span><span>T</span></div>
+<div class="sample"><strong>Заголовок блока</strong><span>Свободная заметка. Текст можно редактировать прямо на плоскости.</span></div>
+<div class="sample"><strong>Ещё один фрагмент</strong><small>Связь, группа или самостоятельная мысль.</small></div>
+<div class="preview-caption">Предпросмотр темы · Fira Code</div>
+</aside>
+</div>
+</main>
+<script>
+const themes={
+ electric:{name:'Electric pulse',desc:'Циан · маджента · индиго',bg:'#090B18',panel:'#11152A',panel2:'#191E38',line:'#30375D',text:'#F0EDFF',muted:'#9B9BB9',accent:'#00D9E8',blocks:['#25205F','#087FBA','#C52DAE','#6546B8','#174C70','#713C88']},
+ pixel:{name:'Pixel sunset',desc:'Лаванда · розовый · сливовый',bg:'#100D1C',panel:'#1A152B',panel2:'#251B38',line:'#493454',text:'#FFF0FA',muted:'#B7A2C0',accent:'#F08ACF',blocks:['#514A91','#827BC4','#B6A1E2','#A84F91','#754B83','#D17CA8']},
+ frozen:{name:'Frozen city',desc:'Лёд · сталь · сумеречный синий',bg:'#080F1A',panel:'#111C2B',panel2:'#1A2A3D',line:'#304B68',text:'#E8F2FC',muted:'#9DB2C9',accent:'#75BDEB',blocks:['#233B59','#426B91','#75A9D0','#456C83','#647FAD','#A0B8D1']},
+ violet:{name:'Violet skyline',desc:'Ультрамарин · пурпур · фиолетовый',bg:'#0A0719',panel:'#15102A',panel2:'#21163D',line:'#422B6D',text:'#F2E9FF',muted:'#B29ACD',accent:'#C34BE0',blocks:['#20145D','#3825A0','#642BC0','#A52EAE','#56328D','#873DAD']}
+};
+const key='ploskost.appearance.v1';
+const defaults={background:'electric',blocks:'electric',font:'Fira Code',fontSize:16,corners:3};
+let state={...defaults,...JSON.parse(localStorage.getItem(key)||'{}')};
+const $=id=>document.getElementById(id);
+function apply(){
+ const b=themes[state.background]||themes.electric, p=themes[state.blocks]||themes.electric;
+ document.documentElement.style.setProperty('--bg',b.bg);document.documentElement.style.setProperty('--panel',b.panel);document.documentElement.style.setProperty('--panel2',b.panel2);document.documentElement.style.setProperty('--line',b.line);document.documentElement.style.setProperty('--text',b.text);document.documentElement.style.setProperty('--muted',b.muted);document.documentElement.style.setProperty('--accent',b.accent);document.documentElement.style.setProperty('--font',"'"+state.font+"',monospace");
+ $('preview').style.setProperty('--preview-bg',b.bg);$('preview').style.setProperty('--preview-muted',b.muted);$('preview').style.setProperty('--sample-bg',p.blocks[0]);$('preview').style.setProperty('--sample-border',p.blocks[2]);$('preview').style.setProperty('--sample-text',p.text);$('preview').style.setProperty('border-color',b.line);
+ const samples=document.querySelectorAll('.sample');samples.forEach((el,i)=>{el.style.background=p.blocks[i%p.blocks.length];el.style.borderColor=p.blocks[(i+2)%p.blocks.length];el.style.color=p.text;el.style.borderRadius=state.corners+'px';el.style.fontFamily="'"+state.font+"',monospace";el.style.fontSize=state.fontSize+'px'});
+ document.querySelectorAll('.theme').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.id===state.background&&state.blocks===state.background)));
+ $('fontSizeValue').textContent=state.fontSize+' px';
+}
+function renderThemes(){
+ const skies={electric:['#11164B','#6B38B6','#D33BAE'],pixel:['#5A58A5','#A68BD5','#E98BCB'],frozen:['#243D65','#739BC4','#C4D8EC'],violet:['#17134C','#4930A5','#B13CB9']};
+ $('themes').innerHTML=Object.entries(themes).map(([id,t])=>{const c=skies[id];return '<button class="theme" data-id="'+id+'" aria-pressed="false"><span class="art" style="--sky1:'+c[0]+';--sky2:'+c[1]+';--sky3:'+c[2]+';--silhouette:'+t.bg+';--horizon:'+t.accent+';--stars:'+t.text+'"><i></i></span><span class="swatches">'+t.blocks.slice(0,6).map(x=>'<i style="background:'+x+'"></i>').join('')+'</span><span class="theme-name">'+t.name+'</span><div class="theme-desc">'+t.desc+'</div></button>'}).join('');
+ $('backgroundTheme').innerHTML=Object.entries(themes).map(([id,t])=>'<option value="'+id+'">'+t.name+'</option>').join('');
+ $('blockTheme').innerHTML=$('backgroundTheme').innerHTML;
+ $('themes').addEventListener('click',e=>{const btn=e.target.closest('.theme');if(!btn)return;state.background=btn.dataset.id;state.blocks=btn.dataset.id;sync();apply()});
+}
+function sync(){$('backgroundTheme').value=state.background;$('blockTheme').value=state.blocks;$('fontFamily').value=state.font;$('fontSize').value=state.fontSize;$('cornerStyle').value=state.corners}
+renderThemes();sync();apply();
+$('backgroundTheme').addEventListener('change',e=>{state.background=e.target.value;apply()});
+$('blockTheme').addEventListener('change',e=>{state.blocks=e.target.value;apply()});
+$('fontFamily').addEventListener('change',e=>{state.font=e.target.value;apply()});
+$('fontSize').addEventListener('input',e=>{state.fontSize=Number(e.target.value);apply()});
+$('cornerStyle').addEventListener('change',e=>{state.corners=Number(e.target.value);apply()});
+$('save').addEventListener('click',()=>{localStorage.setItem(key,JSON.stringify(state));$('status').textContent='Сохранено в этом браузере';});
+$('reset').addEventListener('click',()=>{state={...defaults};sync();apply();localStorage.removeItem(key);$('status').textContent='Настройки сброшены';});
+</script>
+</body></html>
