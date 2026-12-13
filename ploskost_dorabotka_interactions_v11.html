@@ -158,8 +158,9 @@
   .block-handle .grip::after{top:5px;}
   @media(max-width:700px){.block-handle{height:30px;min-height:30px}.block-handle::after{font-size:10px}}
   .block-text{
-    flex:none;display:flex;flex-direction:column;width:max-content;max-width:320px;min-width:0;padding:6px 8px;outline:none;font-size:18px;line-height:1.4;color:var(--ink);
-    overflow:visible;cursor:text;word-break:break-word;overflow-wrap:anywhere;white-space:pre-wrap;
+    display:block;flex:none;width:max-content;max-width:320px;min-width:0;height:auto;max-height:none;min-height:0;
+    padding:6px 8px;outline:none;font-size:18px;line-height:1.4;color:var(--ink);
+    overflow:visible;overflow-x:visible;overflow-y:visible;cursor:text;word-break:break-word;overflow-wrap:anywhere;white-space:pre-wrap;
   }
   .block-text:empty::before{content:"Текст…";opacity:.4;}
   .resize-handle{
