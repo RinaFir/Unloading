@@ -185,7 +185,7 @@
   /* ---------- block style inspector ---------- */
   /* Inspector belongs to the selected block: JS positions it beside that block. */
   #stylePanel{
-    position:fixed;left:0;top:0;z-index:46;width:216px;max-height:min(420px,46vh);
+    position:fixed;right:14px;top:74px;left:auto;z-index:46;width:216px;max-height:min(420px,calc(100vh - 100px));
     overflow:auto;background:var(--panel);border:1px solid var(--accent);border-radius:10px;
     padding:9px;box-shadow:0 8px 24px rgba(0,0,0,.42);
     opacity:1;visibility:visible;transform:translateZ(0);
@@ -241,7 +241,7 @@
   }
   #exportPanel.hidden{display:none;}
   @media(max-width:600px){
-    #stylePanel{width:178px;max-height:34vh;padding:7px;font-size:10px;}
+    #stylePanel{right:8px;top:66px;left:auto;width:178px;max-height:calc(100vh - 82px);padding:7px;font-size:10px;}
     #stylePanel .settings-head{font-size:8px;margin-bottom:6px;}
     #stylePanel .setting-field{gap:3px;margin:6px 0;font-size:8px;}
     #stylePanel .setting-field input:not([type=color]),#stylePanel .setting-field select{height:27px;font-size:10px;}
@@ -337,6 +337,7 @@
     <div class="tool-sep"></div>
     <button class="tool-btn" id="btnDuplicate" title="Дублировать (Ctrl+D)">⧉</button>
     <button class="tool-btn" id="btnDelete" title="Удалить (Del)">✕</button>
+    <button class="tool-btn" id="btnOpenStylePanel" title="Оформление выбранного блока" aria-label="Оформление выбранного блока">⚙</button>
     <div class="tool-sep"></div>
     <div class="tool-label" id="colorLabel">Цвет</div>
     <div id="colorRow"></div>
@@ -523,6 +524,7 @@
     selectedIds: { block: null, connection: null },
     connectStart: null,
     stylePanelManual: false,
+    stylePanelOpen: false,
     pan: { x: 0, y: 0 },
     scale: 1,
     blockColor: PALETTE[0],
@@ -597,6 +599,8 @@
     return currentScheme().blocks.find(b => b.id === state.selectedIds.block) || null;
   }
   function positionStylePanel(){
+    // Панель закреплена у правого края и не следует за блоком.
+    return;
     if (state.stylePanelManual) return;
     const b = selectedBlock();
     const el = b && document.getElementById("block-" + b.id);
@@ -637,7 +641,8 @@
 
   function syncStylePanel(){
     const b = selectedBlock();
-    const visible = !!b && !state.selectedIds.connection;
+    if (!b || state.selectedIds.connection) state.stylePanelOpen = false;
+    const visible = !!b && state.stylePanelOpen && !state.selectedIds.connection;
     stylePanel.classList.toggle("hidden", !visible);
     styleHint.textContent = "Изменения применяются к выбранному блоку.";
     Object.entries(styleInputs).forEach(([key,input]) => {
@@ -846,6 +851,7 @@
     const block = { id: uid(), x: pos.x-90, y: pos.y-40, w: 220, h: 120, text: "", color: state.blockColor,
       style: Object.assign({}, DEFAULT_BLOCK_STYLE, { background: state.blockColor }) };
     s.blocks.push(block);
+    state.stylePanelOpen = false;
     state.tool = "select"; document.body.classList.remove("connect-mode"); updateToolButtons(); updateCursor(); updateColorPanelMode();
     state.selectedIds.block = block.id;
     render();
@@ -1690,6 +1696,12 @@
   });
   document.getElementById("btnDuplicate").addEventListener("click", duplicateSelected);
   document.getElementById("btnDelete").addEventListener("click", deleteSelected);
+  document.getElementById("btnOpenStylePanel").addEventListener("click", ()=>{
+    if (!selectedBlock()) return;
+    state.stylePanelOpen = !state.stylePanelOpen;
+    stylePanel.classList.remove("collapsed");
+    syncStylePanel();
+  });
   document.getElementById("btnZoomIn").addEventListener("click", ()=>{ const r=viewport.getBoundingClientRect(); zoomAt(r.left+r.width/2, r.top+r.height/2, 1.2); });
   document.getElementById("btnZoomOut").addEventListener("click", ()=>{ const r=viewport.getBoundingClientRect(); zoomAt(r.left+r.width/2, r.top+r.height/2, 1/1.2); });
   document.getElementById("btnFit").addEventListener("click", fitToContent);
