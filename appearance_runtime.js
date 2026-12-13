@@ -7,6 +7,7 @@
     violet:{bg:"#0A0719",panel:"#15102A",panel2:"#21163D",line:"#422B6D",text:"#F2E9FF",muted:"#B29ACD",accent:"#C34BE0",blocks:["#20145D","#3825A0","#642BC0","#A52EAE","#56328D","#873DAD"]}
   };
   try {
+    const fontLink=document.createElement("link"); fontLink.rel="stylesheet"; fontLink.href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@400;500;600;700&family=Golos+Text:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap"; document.head.appendChild(fontLink);
     const s = JSON.parse(localStorage.getItem(KEY) || "{}");
     const b = themes[s.background] || themes.electric;
     const p = themes[s.blocks] || themes.electric;
