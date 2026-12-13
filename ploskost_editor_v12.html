@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0e1122">
+<title>Ploskost — редактор модели v12</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1122;--panel:#151a2d;--panel2:#1b2137;--line:#2b3450;--text:#e8edf8;--muted:#8f9bb8;--accent:#c71b52;--teal:#60a4a1;--blue:#17506e;--paper:#b8c4e0;--danger:#e36a75;--radius:10px}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,sans-serif}
+button,input,textarea,select{font:inherit}
+button{border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--text);padding:8px 10px;cursor:pointer;transition:border-color .12s,background .12s}
+button:hover{border-color:#586583;background:#222a43}
+button:disabled{opacity:.35;cursor:not-allowed}
+input,textarea,select{width:100%;border:1px solid var(--line);border-radius:7px;background:#10162a;color:var(--text);padding:8px 9px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--teal)}
+textarea{resize:vertical;min-height:74px}
+select[multiple]{min-height:72px}
+label{display:block;color:var(--muted);font-size:11px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:5px}
+.topbar{height:58px;display:flex;align-items:center;gap:16px;padding:0 16px;background:#12172a;border-bottom:1px solid var(--line)}
+.brand{font:600 13px/1.2 "JetBrains Mono",monospace;letter-spacing:.14em;color:var(--paper);white-space:nowrap}
+.brand span{display:block;color:var(--muted);font-size:9px;font-weight:400;letter-spacing:.12em;margin-top:4px}
+.top-actions{display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow-x:auto}
+.top-actions .spacer{flex:1}
+button.primary{background:#4b1731;border-color:#8b244d;color:#fff}
+button.primary:hover{background:#61203e;border-color:var(--accent)}
+button.danger{color:#ffb1b7;border-color:#713a4a}
+button.icon-btn{font:600 16px "JetBrains Mono",monospace;min-width:36px;padding:7px}
+.workspace{height:calc(100% - 58px);display:grid;grid-template-columns:210px minmax(300px,1fr) 300px;min-width:0}
+.rail,.inspector{background:var(--panel);min-width:0;overflow:auto}
+.rail{border-right:1px solid var(--line);padding:14px 12px}
+.inspector{border-left:1px solid var(--line);padding:14px}
+.section-title{font:600 10px "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:14px 0 8px}
+.section-title:first-child{margin-top:0}
+.view-switch{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.view-switch button{font-size:12px;padding:9px 6px}
+.view-switch button.active{border-color:var(--teal);background:#17333e;color:#d7f2f0}
+.rail-actions{display:grid;gap:6px}
+.rail-actions button{text-align:left}
+.bulk{margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:8px;background:#11172a}
+.bulk summary{cursor:pointer;color:var(--muted);font-size:12px}
+.bulk textarea{margin:8px 0;font-size:12px}
+.hint{color:var(--muted);font-size:11px;line-height:1.5;margin-top:7px}
+.rail-foot{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.checkline{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.checkline input{width:auto;accent-color:var(--teal)}
+.stage{min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.stage-head{height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 18px;border-bottom:1px solid var(--line);background:#11162a}
+.stage-head h1{font-size:15px;font-weight:600;margin:0}
+.stage-head p{font-size:11px;color:var(--muted);margin:3px 0 0}
+.stage-head .counts{font:10px "JetBrains Mono",monospace;color:var(--muted);white-space:nowrap}
+.stage-body{position:relative;flex:1;min-height:0;overflow:auto;background-color:#0e1122;background-image:radial-gradient(#252d46 1px,transparent 1.3px);background-size:22px 22px}
+.graph-view{min-width:100%;min-height:100%;position:relative}
+.graph-board{position:relative;min-width:100%;min-height:100%;width:1600px;height:1100px}
+#edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:auto}
+.edge{pointer-events:stroke;cursor:pointer;fill:none;stroke:#7b89a8;stroke-width:2}
+.edge.selected,.selected .edge{stroke:var(--accent);stroke-width:3}
+.edge-label{font:11px Inter,sans-serif;fill:var(--muted);pointer-events:none}
+.node-layer{position:absolute;inset:0;pointer-events:none}
+.node-card{position:absolute;pointer-events:auto;width:220px;min-height:100px;border:1px solid #46516f;border-radius:9px;background:#202941;box-shadow:0 7px 18px #0005;display:flex;flex-direction:column;overflow:hidden;cursor:grab;touch-action:none}
+.node-card:active{cursor:grabbing}
+.node-card.selected{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent)}
+.node-card.archived{opacity:.42;border-style:dashed}
+.node-head{height:23px;display:flex;align-items:center;justify-content:space-between;padding:0 9px;background:#172037;border-bottom:1px solid #34405e;color:var(--teal);font:9px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase}
+.node-title{padding:11px 12px 7px;font-size:14px;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}
+.node-meta{margin-top:auto;padding:0 12px 9px;color:#8592b0;font:9px "JetBrains Mono",monospace}
+.tree-view{padding:18px;min-width:100%;min-height:100%}
+.tree-root{list-style:none;margin:0;padding:0}
+.tree-root ul{list-style:none;margin:5px 0 5px 18px;padding:0 0 0 13px;border-left:1px solid #35405c}
+.tree-item{margin:5px 0}
+.tree-node{display:flex;align-items:center;gap:9px;width:min(620px,100%);text-align:left;background:#171f35;padding:9px 11px}
+.tree-node.selected{border-color:var(--accent);background:#31192f}
+.tree-node.archived{opacity:.4;border-style:dashed}
+.tree-node .kind{font:9px "JetBrains Mono",monospace;color:var(--teal);text-transform:uppercase;min-width:70px}
+.tree-node .node-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree-node .node-id{margin-left:auto;color:#71809f;font:9px "JetBrains Mono",monospace}
+.empty-state{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(440px,80%);text-align:center;color:var(--muted);pointer-events:none}
+.empty-state strong{display:block;color:var(--paper);font-size:15px;margin-bottom:6px}
+.statusbar{height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-top:1px solid var(--line);background:#11162a;color:var(--muted);font:10px "JetBrains Mono",monospace}
+.inspector-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.inspector-head h2{font-size:13px;margin:0}
+.inspector-head span{font:10px "JetBrains Mono",monospace;color:var(--muted)}
+.inspector-empty{color:var(--muted);font-size:12px;line-height:1.6;border:1px dashed var(--line);border-radius:8px;padding:12px}
+.field{margin:10px 0}
+.field small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.inspector-actions{display:flex;gap:6px;margin-top:12px}
+.inspector-actions button{flex:1}
+.related-list{display:grid;gap:5px;margin-top:7px}
+.related-list button{text-align:left;font-size:11px;padding:7px}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:2px 7px;color:var(--muted);font:9px "JetBrains Mono",monospace;margin:2px}
+.divider{height:1px;background:var(--line);margin:14px 0}
+#fileInput{display:none}
+@media(max-width:1050px){.workspace{grid-template-columns:170px minmax(250px,1fr) 260px}.rail{padding:12px 9px}.inspector{padding:12px}}
+@media(max-width:760px){html,body{overflow:auto}.topbar{height:auto;min-height:58px;align-items:flex-start;padding:10px;flex-direction:column;gap:8px}.top-actions{width:100%;padding-bottom:2px}.workspace{height:auto;min-height:calc(100% - 88px);display:flex;flex-direction:column;overflow:visible}.rail{border-right:0;border-bottom:1px solid var(--line);overflow:visible}.rail-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.stage{height:65vh;min-height:440px}.inspector{border-left:0;border-top:1px solid var(--line);overflow:visible}.stage-head{height:56px}.stage-body{overflow:auto}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">PLOSKOST<span>MODEL EDITOR · V12</span></div>
+  <div class="top-actions">
+    <button id="newModel">Новая модель</button>
+    <button id="openModel">Открыть JSON</button>
+    <button id="exportModel" class="primary">Экспорт JSON</button>
+    <span class="spacer"></span>
+    <button id="undo" class="icon-btn" title="Отменить (Ctrl+Z)">↶</button>
+    <button id="redo" class="icon-btn" title="Повторить (Ctrl+Shift+Z)">↷</button>
+    <button id="archiveSelected">В архив</button>
+    <button id="deleteSelected" class="danger">Удалить</button>
+  </div>
+</header>
+<main class="workspace">
+  <aside class="rail">
+    <div class="section-title">Представление</div>
+    <div class="view-switch">
+      <button class="active" data-view="graph">Сеть</button>
+      <button data-view="tree">Иерархия</button>
+    </div>
+    <div class="section-title">Создание и связи</div>
+    <div class="rail-actions">
+      <button id="addNode" class="primary">＋ Узел</button>
+      <button id="addContainer">＋ Контейнер</button>
+      <button id="linkSelected">Связать выделенные</button>
+      <button id="selectAll">Выделить всё</button>
+    </div>
+    <details class="bulk">
+      <summary>Массовое создание из строк</summary>
+      <textarea id="bulkInput" placeholder="Один узел на строку&#10;Подсистема&#10;Компонент A&#10;Компонент B"></textarea>
+      <button id="bulkCreate" class="primary">Создать узлы</button>
+      <div class="hint">Непустые строки превращаются в отдельные узлы. Новые объекты сразу выделяются группой.</div>
+    </details>
+    <div class="section-title">Модель</div>
+    <div class="rail-actions">
+      <button id="addBranch">＋ Ветвь</button>
+      <button id="addLayer">＋ Слой</button>
+    </div>
+    <div class="rail-foot">
+      <label class="checkline"><input id="showArchived" type="checkbox"> Показывать архив</label>
+      <div class="hint">Ctrl/⌘ + клик — множественное выделение. Перетаскивание в сети меняет только координаты. Родитель в инспекторе меняет иерархию.</div>
+    </div>
+  </aside>
+  <section class="stage">
+    <div class="stage-head">
+      <div><h1 id="modelName">Новая модель</h1><p id="viewCaption">Сеть · перемещение меняет только представление</p></div>
+      <div class="counts" id="modelCounts">0 УЗЛОВ · 0 СВЯЗЕЙ</div>
+    </div>
+    <div class="stage-body" id="stageBody">
+      <div class="graph-view" id="graphView"><div class="graph-board" id="graphBoard"><svg id="edges"></svg><div class="node-layer" id="nodeLayer"></div></div></div>
+      <div class="tree-view" id="treeView" hidden></div>
+    </div>
+    <div class="statusbar"><span id="status">Готово</span><span id="selectionStatus">Ничего не выделено</span></div>
+  </section>
+  <aside class="inspector">
+    <div id="inspectorContent"></div>
+  </aside>
+</main>
+<input id="fileInput" type="file" accept="application/json,.json">
+<script type="module" src="./editor_v12.mjs"></script>
+</body>
+</html>
