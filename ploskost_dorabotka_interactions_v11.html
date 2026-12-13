@@ -6,7 +6,7 @@
 <title>Плоскость — доска схем</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@400;500;600;700&family=Golos+Text:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#14161A;
@@ -23,8 +23,8 @@
   }
   *{box-sizing:border-box;}
   html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);}
-  body{font-family:'Inter',system-ui,sans-serif;color:var(--text);user-select:none;-webkit-user-select:none;}
-  .mono{font-family:'JetBrains Mono',monospace;}
+  body{font-family:''Fira Code'',system-ui,sans-serif;color:var(--text);user-select:none;-webkit-user-select:none;}
+  .mono{font-family:'Fira Code',monospace;}
 
   /* ---------- top bar ---------- */
   #topbar{
@@ -32,7 +32,7 @@
     display:flex;align-items:center;gap:14px;padding:0 14px;
     background:var(--panel);border-bottom:1px solid var(--border);
   }
-  #logo{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:13px;letter-spacing:.14em;color:var(--accent);white-space:nowrap;}
+  #logo{font-family:'Fira Code',monospace;font-weight:600;font-size:13px;letter-spacing:.14em;color:var(--accent);white-space:nowrap;}
   #logo span{color:var(--text-dim);font-weight:400;margin-left:8px;letter-spacing:.05em;}
   #tabs{display:flex;align-items:center;gap:6px;overflow-x:auto;flex:1;min-width:0;padding:6px 0;scrollbar-width:thin;}
   #tabs::-webkit-scrollbar{height:4px;}
@@ -55,7 +55,7 @@
   .tab-add:hover{border-color:var(--accent);color:var(--accent);}
   #fileActions{display:flex;gap:6px;flex:none;}
   .file-btn{
-    font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+    font-family:'Fira Code',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;
     background:var(--panel-2);border:1px solid var(--border);color:var(--text-dim);
     padding:8px 10px;border-radius:7px;cursor:pointer;white-space:nowrap;
   }
@@ -77,7 +77,7 @@
   .tool-btn.active{background:var(--accent-dim);border-color:var(--accent);color:var(--accent);}
   .tool-sep{height:1px;background:var(--border);margin:4px 2px;}
   .tool-label{
-    font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:.08em;color:var(--text-dim);
+    font-family:'Fira Code',monospace;font-size:8.5px;letter-spacing:.08em;color:var(--text-dim);
     text-align:center;text-transform:uppercase;padding:2px 0 4px;
   }
   #colorRow{display:flex;flex-wrap:wrap;gap:5px;padding:6px 4px;width:58px;}
@@ -101,7 +101,7 @@
   }
   .zoom-btn{width:30px;height:30px;border-radius:7px;border:none;background:transparent;color:var(--text-dim);cursor:pointer;font-size:15px;}
   .zoom-btn:hover{background:var(--panel-2);color:var(--text);}
-  #zoomPct{font-family:'JetBrains Mono',monospace;font-size:11px;width:44px;text-align:center;color:var(--text-dim);}
+  #zoomPct{font-family:'Fira Code',monospace;font-size:11px;width:44px;text-align:center;color:var(--text-dim);}
 
   /* ---------- readout ---------- */
   #readout{
@@ -116,12 +116,12 @@
     padding:6px;display:flex;gap:6px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4);
   }
   .conn-action-bar.hidden{display:none;}
-  #connectHint{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:44;padding:7px 11px;border:1px solid var(--border);border-radius:8px;background:rgba(28,31,36,.96);color:var(--text-dim);font:10px/1.45 Inter,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap;}
+  #connectHint{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:44;padding:7px 11px;border:1px solid var(--border);border-radius:8px;background:rgba(28,31,36,.96);color:var(--text-dim);font:10px/1.45 'Fira Code',sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap;}
   #connectHint.hidden{display:none;}
   #connectHint b{color:var(--accent);font-weight:600;}
-  .conn-action-bar span{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--text-dim);padding:0 2px;}
+  .conn-action-bar span{font-family:'Fira Code',monospace;font-size:10.5px;color:var(--text-dim);padding:0 2px;}
   .conn-action-bar button{
-    font-family:'JetBrains Mono',monospace;font-size:11px;background:var(--panel-2);border:1px solid var(--border);
+    font-family:'Fira Code',monospace;font-size:11px;background:var(--panel-2);border:1px solid var(--border);
     color:var(--text);padding:6px 9px;border-radius:6px;cursor:pointer;
   }
   .conn-action-bar button.active{border-color:var(--accent);color:var(--accent);}
@@ -137,12 +137,12 @@
 
   #emptyHint{
     position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);z-index:5;
-    font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-dim);text-align:center;
+    font-family:'Fira Code',monospace;font-size:12px;color:var(--text-dim);text-align:center;
     pointer-events:none;line-height:1.7;letter-spacing:.02em;
   }
   #emptyHint.hidden{display:none;}
   #emptyHint b{color:var(--accent);}
-  #emptyHint .empty-create{display:block;margin:14px auto 0;padding:12px 20px;border:1px solid var(--accent);border-radius:8px;background:var(--accent-dim);color:#fff;font:600 12px Inter,sans-serif;cursor:pointer;pointer-events:auto}
+  #emptyHint .empty-create{display:block;margin:14px auto 0;padding:12px 20px;border:1px solid var(--accent);border-radius:8px;background:var(--accent-dim);color:#fff;font:600 12px 'Fira Code',sans-serif;cursor:pointer;pointer-events:auto}
   #emptyHint .empty-create:hover{filter:brightness(1.15)}
 
   /* ---------- blocks ---------- */
@@ -194,11 +194,11 @@
   #stylePanel.collapsed #styleControls{display:none;}
   #stylePanel.collapsed .settings-head{margin:0;white-space:nowrap;}
   .settings-head,.tool-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
-  .settings-head{font:9px 'JetBrains Mono',monospace;letter-spacing:.08em;color:var(--text-dim);margin-bottom:10px;}
+  .settings-head{font:9px 'Fira Code',monospace;letter-spacing:.08em;color:var(--text-dim);margin-bottom:10px;}
   #stylePanel .settings-head{cursor:grab;touch-action:none;user-select:none;}
   #stylePanel .settings-head:active{cursor:grabbing;}
   .settings-actions{display:flex;gap:4px;flex:none;}
-  .drag-hint{font:8px Inter,sans-serif;letter-spacing:0;color:#626873;}
+  .drag-hint{font:8px 'Fira Code',sans-serif;letter-spacing:0;color:#626873;}
   #stylePanel.manual-position{box-shadow:0 12px 34px rgba(0,0,0,.58);}
   .block-port{position:absolute;width:13px;height:13px;border:2px solid #17191d;border-radius:50%;background:#FF6A3D;z-index:5;display:none;cursor:crosshair;box-shadow:0 0 0 3px rgba(255,106,61,.18);}
   body.connect-mode .block-port{display:block;}
@@ -221,15 +221,15 @@
   #toolpanel.collapsed > :not(.tool-head){display:none;}
   #toolpanel.collapsed .tool-head .tool-label{display:none;}
   #toolpanel.collapsed .tool-head{justify-content:center;}
-  .setting-field{display:flex;flex-direction:column;gap:5px;margin:8px 0;color:var(--text-dim);font:9px 'JetBrains Mono',monospace;}
+  .setting-field{display:flex;flex-direction:column;gap:5px;margin:8px 0;color:var(--text-dim);font:9px 'Fira Code',monospace;}
   .setting-field input:not([type=color]),.setting-field select{
     width:100%;min-width:0;height:30px;padding:4px 7px;border-radius:6px;
-    border:1px solid var(--border);background:var(--panel-2);color:var(--text);font:11px Inter,sans-serif;
+    border:1px solid var(--border);background:var(--panel-2);color:var(--text);font:11px 'Fira Code',sans-serif;
   }
   .setting-field input[type=color]{width:100%;height:30px;padding:2px;border:1px solid var(--border);border-radius:6px;background:var(--panel-2);}
   .setting-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
-  .settings-note{font:10px/1.5 Inter,sans-serif;color:var(--text-dim);padding-top:7px;border-top:1px solid var(--border);}
-  .check-field{display:flex;align-items:center;gap:7px;margin:10px 0;color:var(--text);font:11px Inter,sans-serif;}
+  .settings-note{font:10px/1.5 'Fira Code',sans-serif;color:var(--text-dim);padding-top:7px;border-top:1px solid var(--border);}
+  .check-field{display:flex;align-items:center;gap:7px;margin:10px 0;color:var(--text);font:11px 'Fira Code',sans-serif;}
   .export-confirm{width:100%;margin-top:8px;color:var(--accent);}
   #exportPanel{
     position:fixed;right:14px;top:auto;bottom:64px;z-index:42;width:224px;
@@ -261,20 +261,20 @@
 
 
   #breadcrumbBar{position:fixed;left:86px;top:60px;z-index:38;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 110px);overflow:auto;padding:6px 9px;background:rgba(28,31,36,.94);border:1px solid var(--border);border-radius:8px;box-shadow:0 5px 16px rgba(0,0,0,.22);scrollbar-width:thin}
-  #breadcrumbBar:empty{display:none}.crumb{border:0;background:transparent;color:var(--text-dim);font:10px 'JetBrains Mono',monospace;white-space:nowrap;cursor:pointer;padding:3px 4px;border-radius:4px}.crumb:hover{background:var(--panel-2);color:var(--text)}.crumb.current{color:var(--accent);cursor:default}.crumb-sep{color:#555b65;font-size:11px}
+  #breadcrumbBar:empty{display:none}.crumb{border:0;background:transparent;color:var(--text-dim);font:10px 'Fira Code',monospace;white-space:nowrap;cursor:pointer;padding:3px 4px;border-radius:4px}.crumb:hover{background:var(--panel-2);color:var(--text)}.crumb.current{color:var(--accent);cursor:default}.crumb-sep{color:#555b65;font-size:11px}
   .block.is-container{border:1px solid rgba(255,255,255,.3);box-shadow:0 4px 14px rgba(0,0,0,.4),inset 0 0 0 1px rgba(20,22,26,.18)}
-  .block-submeta{font:9px 'JetBrains Mono',monospace;color:rgba(0,0,0,.58);padding:0 10px 8px;display:flex;justify-content:space-between;align-items:center;gap:6px}.block-submeta button{border:1px solid rgba(0,0,0,.22);border-radius:5px;background:rgba(255,255,255,.2);color:rgba(0,0,0,.7);padding:3px 6px;font:9px 'JetBrains Mono',monospace;cursor:pointer}.block-submeta button:hover{background:rgba(255,255,255,.42)}.block-toolbar .mini-btn{white-space:nowrap}
+  .block-submeta{font:9px 'Fira Code',monospace;color:rgba(0,0,0,.58);padding:0 10px 8px;display:flex;justify-content:space-between;align-items:center;gap:6px}.block-submeta button{border:1px solid rgba(0,0,0,.22);border-radius:5px;background:rgba(255,255,255,.2);color:rgba(0,0,0,.7);padding:3px 6px;font:9px 'Fira Code',monospace;cursor:pointer}.block-submeta button:hover{background:rgba(255,255,255,.42)}.block-toolbar .mini-btn{white-space:nowrap}
   #textImportOverlay{position:fixed;inset:0;z-index:100;background:rgba(5,7,10,.76);display:flex;align-items:center;justify-content:center;padding:18px}#textImportOverlay.hidden{display:none}
   #textImportDialog{width:min(820px,100%);max-height:min(88vh,900px);display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid #454b55;border-radius:14px;padding:16px;box-shadow:0 20px 70px rgba(0,0,0,.55)}
-  .import-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.import-title{font:600 13px 'JetBrains Mono',monospace;letter-spacing:.06em;color:var(--text)}.import-subtitle{font:11px/1.5 Inter,sans-serif;color:var(--text-dim);margin-top:4px}
-  #importName{width:100%;height:36px;border:1px solid var(--border);border-radius:7px;background:var(--panel-2);color:var(--text);padding:7px 10px;font:12px Inter,sans-serif}
-  #importText{width:100%;min-height:220px;max-height:48vh;resize:vertical;border:1px solid var(--border);border-radius:8px;background:#111318;color:#D8DAE0;padding:12px;font:12px/1.65 'JetBrains Mono',monospace;white-space:pre-wrap;outline:none}
-  #importText:focus,#importName:focus{border-color:var(--accent)}.import-tools,.import-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.import-tools button,.import-actions button{border:1px solid var(--border);border-radius:7px;background:var(--panel-2);color:var(--text);padding:8px 10px;font:10px 'JetBrains Mono',monospace;cursor:pointer}.import-tools button:hover,.import-actions button:hover{border-color:var(--accent)}.import-actions{justify-content:space-between}
-  #importStatus{font:10px/1.5 Inter,sans-serif;color:var(--text-dim);min-height:18px}#importStatus.error{color:#ff9387}#importStatus.good{color:#9AC1A0}.import-help{font:10px/1.55 Inter,sans-serif;color:var(--text-dim);background:var(--panel-2);border-radius:7px;padding:9px 10px}.import-help code{color:#F5D26B;font:10px 'JetBrains Mono',monospace}#btnApplyText{background:var(--accent-dim)!important;border-color:var(--accent)!important;color:#ffd8cc!important}
+  .import-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.import-title{font:600 13px 'Fira Code',monospace;letter-spacing:.06em;color:var(--text)}.import-subtitle{font:11px/1.5 'Fira Code',sans-serif;color:var(--text-dim);margin-top:4px}
+  #importName{width:100%;height:36px;border:1px solid var(--border);border-radius:7px;background:var(--panel-2);color:var(--text);padding:7px 10px;font:12px 'Fira Code',sans-serif}
+  #importText{width:100%;min-height:220px;max-height:48vh;resize:vertical;border:1px solid var(--border);border-radius:8px;background:#111318;color:#D8DAE0;padding:12px;font:12px/1.65 'Fira Code',monospace;white-space:pre-wrap;outline:none}
+  #importText:focus,#importName:focus{border-color:var(--accent)}.import-tools,.import-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.import-tools button,.import-actions button{border:1px solid var(--border);border-radius:7px;background:var(--panel-2);color:var(--text);padding:8px 10px;font:10px 'Fira Code',monospace;cursor:pointer}.import-tools button:hover,.import-actions button:hover{border-color:var(--accent)}.import-actions{justify-content:space-between}
+  #importStatus{font:10px/1.5 'Fira Code',sans-serif;color:var(--text-dim);min-height:18px}#importStatus.error{color:#ff9387}#importStatus.good{color:#9AC1A0}.import-help{font:10px/1.55 'Fira Code',sans-serif;color:var(--text-dim);background:var(--panel-2);border-radius:7px;padding:9px 10px}.import-help code{color:#F5D26B;font:10px 'Fira Code',monospace}#btnApplyText{background:var(--accent-dim)!important;border-color:var(--accent)!important;color:#ffd8cc!important}
   @media(max-width:600px){#breadcrumbBar{left:72px;top:60px;max-width:calc(100vw - 82px);padding:4px 6px}#textImportOverlay{padding:8px}#textImportDialog{padding:11px;max-height:94vh;gap:9px}#importText{min-height:180px;max-height:42vh;font-size:11px}.import-tools button,.import-actions button{padding:8px;font-size:9px}#fileActions #btnTextImport{font-size:8px;padding:7px}}
 
 
-  #textDiffPanel{display:none;max-height:190px;overflow:auto;border:1px solid var(--border);border-radius:8px;background:#15181d;padding:10px;font:10px/1.5 Inter,sans-serif}
+  #textDiffPanel{display:none;max-height:190px;overflow:auto;border:1px solid var(--border);border-radius:8px;background:#15181d;padding:10px;font:10px/1.5 'Fira Code',sans-serif}
   #textDiffPanel.visible{display:block}
   #textDiffPanel .diff-summary{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
   #textDiffPanel .diff-count{padding:3px 6px;border:1px solid var(--border);border-radius:5px;color:var(--text-dim)}
@@ -291,18 +291,18 @@
   #btnTextSync{border-color:var(--teal);color:var(--teal)}
   #textSyncPanel{display:grid;gap:9px;max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;background:#15181d;padding:10px}
   #textSyncPanel:empty{display:none}
-  .sync-summary,.sync-no-changes{color:var(--text-dim);font:10px/1.5 Inter,sans-serif}
-  .sync-change-section{font:10px/1.5 Inter,sans-serif}
-  .sync-change-section strong,.sync-section-title{display:block;color:var(--text);font:600 10px 'JetBrains Mono',monospace;margin-bottom:4px}
+  .sync-summary,.sync-no-changes{color:var(--text-dim);font:10px/1.5 'Fira Code',sans-serif}
+  .sync-change-section{font:10px/1.5 'Fira Code',sans-serif}
+  .sync-change-section strong,.sync-section-title{display:block;color:var(--text);font:600 10px 'Fira Code',monospace;margin-bottom:4px}
   .sync-change-list{margin:0;padding-left:18px;color:var(--text-dim)}
   .sync-conflict{display:grid;grid-template-columns:minmax(130px,1fr) minmax(150px,220px);gap:6px;align-items:center;border-left:2px solid var(--accent);padding:7px;background:rgba(255,255,255,.025)}
-  .sync-conflict-title{font:10px/1.4 Inter,sans-serif;color:var(--text)}
-  .sync-conflict-choice,.sync-merge-text{min-width:0;border:1px solid var(--border);border-radius:6px;background:var(--panel-2);color:var(--text);padding:7px;font:10px Inter,sans-serif}
+  .sync-conflict-title{font:10px/1.4 'Fira Code',sans-serif;color:var(--text)}
+  .sync-conflict-choice,.sync-merge-text{min-width:0;border:1px solid var(--border);border-radius:6px;background:var(--panel-2);color:var(--text);padding:7px;font:10px 'Fira Code',sans-serif}
   .sync-merge-text{grid-column:1/-1;min-height:54px;resize:vertical}
-  .sync-delete-confirm{display:flex;align-items:flex-start;gap:7px;color:#e7c58b;font:10px/1.4 Inter,sans-serif}
+  .sync-delete-confirm{display:flex;align-items:flex-start;gap:7px;color:#e7c58b;font:10px/1.4 'Fira Code',sans-serif}
   .sync-delete-confirm input{margin:1px 0 0;flex:none;accent-color:var(--accent)}
-  .sync-apply{justify-self:end;border:1px solid var(--accent);border-radius:7px;background:var(--accent-dim);color:#ffd8cc;padding:8px 12px;font:600 10px 'JetBrains Mono',monospace;cursor:pointer}
-  .sync-error{color:#ff9387;font:10px/1.5 Inter,sans-serif}
+  .sync-apply{justify-self:end;border:1px solid var(--accent);border-radius:7px;background:var(--accent-dim);color:#ffd8cc;padding:8px 12px;font:600 10px 'Fira Code',monospace;cursor:pointer}
+  .sync-error{color:#ff9387;font:10px/1.5 'Fira Code',sans-serif}
   @media(max-width:600px){#textSyncPanel{max-height:170px;padding:8px}.sync-conflict{grid-template-columns:1fr}.sync-conflict-choice{width:100%}}
 </style>
 </head>
