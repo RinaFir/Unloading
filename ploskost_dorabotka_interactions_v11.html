@@ -247,7 +247,11 @@
     #stylePanel .setting-field input:not([type=color]),#stylePanel .setting-field select{height:27px;font-size:10px;}
     #stylePanel .setting-grid{gap:5px;}
     #stylePanel .settings-note{font-size:9px;}
-    #exportPanel{right:8px;bottom:62px;width:min(218px,calc(100vw - 72px));}
+    #exportPanel{right:8px;top:66px;bottom:auto;width:min(260px,calc(100vw - 72px));}
+    #topbar{gap:8px;padding:0 9px}
+    #logo{font-size:12px;letter-spacing:.1em}
+    #fileActions{min-width:0;overflow-x:auto;max-width:48vw;scrollbar-width:none}
+    #fileActions::-webkit-scrollbar{display:none}
     #toolpanel{left:8px;top:66px;width:56px;padding:6px 5px;gap:2px;}
     #toolpanel > .tool-btn{width:40px;max-width:40px;flex-basis:40px;height:40px;}
     #toolpanel > .tool-sep{width:100%;}
@@ -307,12 +311,10 @@
 <body>
 
   <div id="topbar">
-    <div id="logo">ПЛОСКОСТЬ<span>доска схем</span></div>
+    <div id="logo">ПЛОСКОСТЬ</div>
     <div id="tabs"></div>
     <div id="fileActions">
-      <button class="file-btn" id="btnExport">Экспорт схемы</button>
-      <button class="file-btn" id="btnExportAll">Экспорт всех</button>
-      <button class="file-btn" id="btnExportPNG">Экспорт PNG</button>
+      <button class="file-btn" id="btnExportMenu" aria-expanded="false">Экспорт</button>
       <button class="file-btn" id="btnImport">Загрузить файл</button>
       <button class="file-btn" id="btnTextImport">Текст → схема</button>
       <button class="file-btn" id="btnStructuredText">Текст ↔ структура</button>
@@ -413,8 +415,11 @@
     </div>
   </aside>
 
-  <aside id="exportPanel" class="hidden" aria-label="Параметры экспорта">
-    <div class="settings-head"><span>ЭКСПОРТ PNG</span><button class="panel-toggle" id="btnCloseExport">×</button></div>
+  <aside id="exportPanel" class="hidden" aria-label="Экспорт">
+    <div class="settings-head"><span>ЭКСПОРТ</span><button class="panel-toggle" id="btnCloseExport">×</button></div>
+    <button class="file-btn export-confirm" id="btnExport">Скачать текущую схему · JSON</button>
+    <button class="file-btn export-confirm" id="btnExportAll">Скачать все схемы · JSON</button>
+    <div class="settings-note">Изображение PNG</div>
     <label class="setting-field">Фон изображения
       <input id="exportBg" type="color" value="#14161A">
     </label>
@@ -1710,11 +1715,16 @@
   document.getElementById("btnZoomIn").addEventListener("click", ()=>{ const r=viewport.getBoundingClientRect(); zoomAt(r.left+r.width/2, r.top+r.height/2, 1.2); });
   document.getElementById("btnZoomOut").addEventListener("click", ()=>{ const r=viewport.getBoundingClientRect(); zoomAt(r.left+r.width/2, r.top+r.height/2, 1/1.2); });
   document.getElementById("btnFit").addEventListener("click", fitToContent);
-  document.getElementById("btnExport").addEventListener("click", exportCurrent);
-  document.getElementById("btnExportAll").addEventListener("click", exportAll);
-  document.getElementById("btnExportPNG").addEventListener("click", ()=> document.getElementById("exportPanel").classList.remove("hidden"));
-  document.getElementById("btnDoExportPNG").addEventListener("click", ()=>{ exportPNG(); document.getElementById("exportPanel").classList.add("hidden"); });
-  document.getElementById("btnCloseExport").addEventListener("click", ()=> document.getElementById("exportPanel").classList.add("hidden"));
+  document.getElementById("btnExportMenu").addEventListener("click", ()=>{
+    const panel=document.getElementById("exportPanel");
+    const opening=panel.classList.contains("hidden");
+    panel.classList.toggle("hidden",!opening);
+    document.getElementById("btnExportMenu").setAttribute("aria-expanded",String(opening));
+  });
+  document.getElementById("btnExport").addEventListener("click", ()=>{exportCurrent();document.getElementById("exportPanel").classList.add("hidden");});
+  document.getElementById("btnExportAll").addEventListener("click", ()=>{exportAll();document.getElementById("exportPanel").classList.add("hidden");});
+  document.getElementById("btnDoExportPNG").addEventListener("click", ()=>{ exportPNG(); document.getElementById("exportPanel").classList.add("hidden"); document.getElementById("btnExportMenu").setAttribute("aria-expanded","false"); });
+  document.getElementById("btnCloseExport").addEventListener("click", ()=>{document.getElementById("exportPanel").classList.add("hidden");document.getElementById("btnExportMenu").setAttribute("aria-expanded","false");});
   document.getElementById("btnToolPanel").addEventListener("click", ()=> document.getElementById("toolpanel").classList.toggle("collapsed"));
   document.getElementById("btnStylePanel").addEventListener("click", ()=> stylePanel.classList.toggle("collapsed"));
   document.getElementById("btnStylePanelLocate").addEventListener("click", ()=>{
