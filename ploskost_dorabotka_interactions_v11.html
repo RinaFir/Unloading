@@ -141,6 +141,8 @@
   }
   #emptyHint.hidden{display:none;}
   #emptyHint b{color:var(--accent);}
+  #emptyHint .empty-create{display:block;margin:14px auto 0;padding:12px 20px;border:1px solid var(--accent);border-radius:8px;background:var(--accent-dim);color:#fff;font:600 12px Inter,sans-serif;cursor:pointer;pointer-events:auto}
+  #emptyHint .empty-create:hover{filter:brightness(1.15)}
 
   /* ---------- blocks ---------- */
   .block{
@@ -482,9 +484,9 @@
       <div id="blocksLayer"></div>
     </div>
     <div id="emptyHint">
-      Пустая схема.<br>
-      Выберите инструмент <b>▭ Блок</b> слева и кликните по холсту,<br>
-      чтобы создать первую карточку.
+      Здесь пока пусто.<br>
+      Начните с первого блока.
+      <button class="empty-create" id="btnCreateFirstBlock" type="button">＋ Создать первый блок</button>
     </div>
   </div>
 
@@ -517,7 +519,7 @@
     currentSchemeId: null,
     navPath: [],
     textImportTargetId: null,
-    tool: "select",
+    tool: "add",
     selectedIds: { block: null, connection: null },
     connectStart: null,
     stylePanelManual: false,
@@ -1670,6 +1672,10 @@
     if (state.tool==="add"){ addBlockAt(screenToWorld(e.clientX, e.clientY)); return; }
     if (state.tool==="connect"){ state.connectStart=null; updateConnectHighlight(); return; }
     if (state.tool==="select"){ setSelectedBlock(null); setSelectedConnection(null); startPan(e); return; }
+  });
+  document.getElementById("btnCreateFirstBlock").addEventListener("click", ()=>{
+    const r = viewport.getBoundingClientRect();
+    addBlockAt(screenToWorld(r.left + r.width/2, r.top + r.height/2));
   });
   viewport.addEventListener("wheel", e=>{
     e.preventDefault();
