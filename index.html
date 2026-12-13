@@ -95,6 +95,7 @@ button.icon-btn{font:600 16px "JetBrains Mono",monospace;min-width:36px;padding:
 @media(max-width:760px){html,body{overflow:auto}.topbar{height:auto;min-height:58px;align-items:flex-start;padding:10px;flex-direction:column;gap:8px}.top-actions{width:100%;padding-bottom:2px}.workspace{height:auto;min-height:calc(100% - 88px);display:flex;flex-direction:column;overflow:visible}.rail{border-right:0;border-bottom:1px solid var(--line);overflow:visible}.rail-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.stage{height:65vh;min-height:440px}.inspector{border-left:0;border-top:1px solid var(--line);overflow:visible}.stage-head{height:56px}.stage-body{overflow:auto}}
 
 #textSyncOverlay{position:fixed;inset:0;z-index:1000;background:#050814d9;display:grid;place-items:center;padding:14px}#textSyncOverlay[hidden]{display:none}.sync-dialog{width:min(860px,100%);max-height:min(90vh,900px);display:flex;flex-direction:column;gap:10px;background:#151a2d;border:1px solid #46516f;border-radius:12px;padding:16px;overflow:hidden}.sync-head,.sync-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}.sync-title{font:600 12px "JetBrains Mono",monospace;letter-spacing:.12em;color:#b8c4e0}.sync-help{margin:0;color:#8f9bb8;font-size:12px}.sync-status{padding:8px 10px;border:1px solid #2b3450;border-radius:7px;color:#60a4a1;font-size:12px}.sync-status[data-error="true"]{color:#ff9aa5;border-color:#713a4a}.sync-dialog textarea{min-height:260px;flex:1;resize:vertical;font:12px/1.55 "JetBrains Mono",monospace;white-space:pre;tab-size:2}.sync-report{max-height:190px;overflow:auto;border:1px solid #2b3450;border-radius:7px;padding:8px;font-size:11px;color:#b8c4e0}.sync-report h4{margin:9px 0 4px;color:#60a4a1}.sync-report ul{margin:4px 0;padding-left:20px}.sync-conflict-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0}.sync-conflict-row select{max-width:190px}.sync-delete{display:flex;align-items:center;gap:8px;margin-top:8px;color:#ffb1b7}.sync-delete input{width:auto}.sync-actions{justify-content:flex-end}
+ .appearance-link{display:inline-flex;align-items:center;text-decoration:none;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--text);padding:8px 10px;font:inherit}.appearance-link:hover{border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -105,6 +106,7 @@ button.icon-btn{font:600 16px "JetBrains Mono",monospace;min-width:36px;padding:
     <button id="openModel">Открыть JSON</button>
     <button id="exportModel" class="primary">Экспорт JSON</button>
     <button id="textSyncOpen">Текст ↔ схема</button>
+    <a class="appearance-link" href="./appearance.html">Внешний вид</a>
     <span class="spacer"></span>
     <button id="undo" class="icon-btn" title="Отменить (Ctrl+Z)">↶</button>
     <button id="redo" class="icon-btn" title="Повторить (Ctrl+Shift+Z)">↷</button>
@@ -158,6 +160,7 @@ button.icon-btn{font:600 16px "JetBrains Mono",monospace;min-width:36px;padding:
   </aside>
 </main>
 <input id="fileInput" type="file" accept="application/json,.json">
+<script src="./appearance_runtime.js"></script>
 <script type="module" src="./editor_v12.mjs"></script>
 <script type="module" src="./navigation_ui_v2.mjs"></script>
 <script type="module" src="./text_sync_ui_v2.mjs"></script>
