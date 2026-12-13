@@ -146,20 +146,17 @@
   #emptyHint .empty-create:hover{filter:brightness(1.15)}
 
   /* ---------- blocks ---------- */
-  .block{
-    position:absolute;border-radius:10px;box-shadow:0 3px 10px rgba(0,0,0,.35);
-    display:flex;flex-direction:column;overflow:visible;
-  }
+  .block{position:absolute;width:max-content;max-width:320px;height:auto;min-width:0;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:visible;}
   .block.is-selected{outline:2px solid var(--accent);outline-offset:2px;}
   .block.is-pending{outline:2px dashed var(--accent);outline-offset:2px;}
-  .block-handle{height:14px;flex:none;cursor:move;display:flex;align-items:center;justify-content:center;border-radius:10px 10px 0 0;}
+  .block-handle{height:7px;flex:none;cursor:move;display:flex;align-items:center;justify-content:center;border-radius:8px 8px 0 0;}
   .block-handle .grip{width:18px;height:3px;position:relative;}
   .block-handle .grip::before,.block-handle .grip::after{content:"";position:absolute;left:0;right:0;height:1px;background:rgba(0,0,0,.28);}
   .block-handle .grip::before{top:0;}
   .block-handle .grip::after{top:2px;}
   .block-text{
-    flex:1;display:flex;flex-direction:column;padding:10px;outline:none;font-size:18px;line-height:1.4;color:var(--ink);
-    overflow:auto;cursor:text;word-break:break-word;white-space:pre-wrap;
+    flex:none;display:flex;flex-direction:column;width:max-content;max-width:320px;min-width:0;padding:6px 8px;outline:none;font-size:18px;line-height:1.4;color:var(--ink);
+    overflow:visible;cursor:text;word-break:break-word;overflow-wrap:anywhere;white-space:pre-wrap;
   }
   .block-text:empty::before{content:"Текст…";opacity:.4;}
   .resize-handle{
@@ -503,7 +500,7 @@
   const DEFAULT_BLOCK_STYLE = {
     background: PALETTE[0], color: "#F0F3FF", fontFamily: "Fira Code",
     fontSize: 18, fontWeight: 500, textAlign: "left", verticalAlign: "center",
-    lineHeight: 1.4, borderColor: "#2C3036", borderWidth: 1, padding: 10
+    lineHeight: 1.4, borderColor: "#2C3036", borderWidth: 1, padding: 6
   };
   const MIN_SCALE = 0.15, MAX_SCALE = 3;
 
@@ -854,7 +851,7 @@
   // ---------- block CRUD ----------
   function addBlockAt(pos){
     const s = currentScheme();
-    const block = { id: uid(), x: pos.x-90, y: pos.y-40, w: 220, h: 120, text: "", color: state.blockColor,
+    const block = { id: uid(), x: pos.x-30, y: pos.y-22, w: 60, h: 30, text: "", color: state.blockColor,
       style: Object.assign({}, DEFAULT_BLOCK_STYLE, { background: state.blockColor }) };
     s.blocks.push(block);
     state.stylePanelOpen = false;
@@ -894,7 +891,6 @@
     el.className = "block" + (state.selectedIds.block===block.id ? " is-selected":"") + (state.connectStart===block.id ? " is-pending":"");
     el.id = "block-"+block.id;
     el.style.left = block.x+"px"; el.style.top = block.y+"px";
-    el.style.width = block.w+"px"; el.style.height = block.h+"px";
     el.style.background = block.color;
 
     const handle = document.createElement("div"); handle.className = "block-handle";
@@ -913,7 +909,10 @@
     text.className = "block-text"; text.contentEditable = "true"; text.spellcheck = false;
     text.textContent = block.text || "";
     text.addEventListener("focus", ()=> setSelectedBlock(block.id));
-    text.addEventListener("input", ()=>{ block.text = text.innerText; });
+    text.addEventListener("input", ()=>{
+      block.text = text.innerText;
+      requestAnimationFrame(()=>{const live=document.getElementById("block-"+block.id);if(!live)return;block.w=live.offsetWidth;block.h=live.offsetHeight;renderConnections();positionStylePanel();});
+    });
     text.addEventListener("pointerdown", ev=> ev.stopPropagation());
     text.addEventListener("paste", ev=>{
       ev.preventDefault();
@@ -921,9 +920,6 @@
       document.execCommand("insertText", false, t);
     });
     el.appendChild(text);
-
-    const resize = document.createElement("div"); resize.className = "resize-handle"; resize.textContent = "◢";
-    el.appendChild(resize);
 
     if(block.childSchema){
       el.classList.add("is-container");
@@ -955,7 +951,6 @@
     applyBlockStyleToElement(block, el);
 
     handle.addEventListener("pointerdown", ev=>{ ev.stopPropagation(); if (state.tool!=="select") return; startBlockDrag(ev, block); });
-    resize.addEventListener("pointerdown", ev=>{ ev.stopPropagation(); if (state.tool!=="select") return; startBlockResize(ev, block); });
     el.addEventListener("pointerdown", ev=>{
       ev.stopPropagation();
       if (state.tool==="connect"){ onBlockClickForConnect(block); return; }
@@ -968,7 +963,7 @@
   // ---------- rendering ----------
   function renderBlocks(){
     blocksLayer.innerHTML = "";
-    currentScheme().blocks.forEach(b => blocksLayer.appendChild(buildBlockEl(b)));
+    currentScheme().blocks.forEach(b=>{const el=buildBlockEl(b);blocksLayer.appendChild(el);b.w=el.offsetWidth;b.h=el.offsetHeight;});
   }
   function renderConnections(){
     connGroup.innerHTML = "";
