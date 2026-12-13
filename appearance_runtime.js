@@ -7,7 +7,6 @@
     violet:{bg:"#0A0719",panel:"#15102A",panel2:"#21163D",line:"#422B6D",text:"#F2E9FF",muted:"#B29ACD",accent:"#C34BE0",blocks:["#20145D","#3825A0","#642BC0","#A52EAE","#56328D","#873DAD"]}
   };
   try {
-    const fontLink=document.createElement("link"); fontLink.rel="stylesheet"; fontLink.href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@400;500;600;700&family=Golos+Text:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap"; document.head.appendChild(fontLink);
     const s = JSON.parse(localStorage.getItem(KEY) || "{}");
     const b = themes[s.background] || themes.electric;
     const p = themes[s.blocks] || themes.electric;
@@ -16,14 +15,13 @@
     Object.entries(vars).forEach(([k,v])=>root.style.setProperty(k,v));
     const style=document.createElement("style");
     style.textContent = `
-      body *:not(svg):not(path),html,body,button,input,textarea,select,#logo,#logo span,.file-btn,.tool-btn,.tool-label,.tab-name,.mono,
-      #readout,#zoomPct,#zoomBar,.settings-head,.setting-field,.settings-note,.check-field,
-      .conn-action-bar span,.sync-conflict-title,.sync-conflict-choice,.sync-merge-text,.sync-delete-confirm,.sync-apply,.sync-error {
+      body,body *:not(svg):not(path),html,button,input,textarea,select {
         font-family:var(--ploskost-font)!important;
       }
+      body {font-size:var(--ploskost-font-size)!important}
       .block-text {font-size:var(--ploskost-font-size)!important}
-      #logo,.tab-name,.file-btn,.tool-label,.setting-field,.settings-head {font-size:calc(var(--ploskost-font-size) * .78)!important}
-      .tool-btn,#zoomBar button {font-size:calc(var(--ploskost-font-size) * 1.05)!important}
+      #logo,.tab-name,.file-btn,.tool-label,.setting-field,.settings-head {font-size:var(--ploskost-font-size)!important}
+      .tool-btn,#zoomBar button {font-size:calc(var(--ploskost-font-size) * 1.1)!important}
       .block,.node-card,.tree-node,.bulk,.inspector-empty,button,input,textarea,select {border-radius:var(--radius)!important}
       .block:nth-child(6n+1){--theme-block:var(--ploskost-block-1)}
       .block:nth-child(6n+2){--theme-block:var(--ploskost-block-2)}
