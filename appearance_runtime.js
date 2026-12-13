@@ -16,8 +16,14 @@
     Object.entries(vars).forEach(([k,v])=>root.style.setProperty(k,v));
     const style=document.createElement("style");
     style.textContent = `
-      html,body,button,input,textarea,select,.block-text,.node-title,.tree-node,.section-title,.brand,.mono {font-family:var(--ploskost-font)!important}
+      html,body,button,input,textarea,select,#logo,#logo span,.file-btn,.tool-btn,.tool-label,.tab-name,.mono,
+      #readout,#zoomPct,#zoomBar,.settings-head,.setting-field,.settings-note,.check-field,
+      .conn-action-bar span,.sync-conflict-title,.sync-conflict-choice,.sync-merge-text,.sync-delete-confirm,.sync-apply,.sync-error {
+        font-family:var(--ploskost-font)!important;
+      }
       .block-text {font-size:var(--ploskost-font-size)!important}
+      #logo,.tab-name,.file-btn,.tool-label,.setting-field,.settings-head {font-size:calc(var(--ploskost-font-size) * .78)!important}
+      .tool-btn,#zoomBar button {font-size:calc(var(--ploskost-font-size) * 1.05)!important}
       .block,.node-card,.tree-node,.bulk,.inspector-empty,button,input,textarea,select {border-radius:var(--radius)!important}
       .block:nth-child(6n+1){--theme-block:var(--ploskost-block-1)}
       .block:nth-child(6n+2){--theme-block:var(--ploskost-block-2)}
