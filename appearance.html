@@ -56,7 +56,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}.range-line{display:flex
 <section class="section">
 <div class="section-head"><div><h2>Типографика</h2><div class="hint">Основной шрифт редактора и текста блоков.</div></div></div>
 <div class="fields">
-<div class="field"><label for="fontFamily">Гарнитура</label><select id="fontFamily"><option>Fira Code</option><option>Fira Sans</option><option>Golos Text</option><option>IBM Plex Sans</option><option>Source Sans 3</option></select></div>
+<div class="field"><label for="fontFamily">Гарнитура</label><select id="fontFamily"><option value="Fira Code">Fira Code</option></select></div>
 <div class="field"><label for="fontSize">Размер текста блоков</label><div class="range-line"><span>12 px</span><strong id="fontSizeValue">16 px</strong><span>24 px</span></div><input id="fontSize" type="range" min="12" max="24" value="16"></div>
 </div>
 </section>
@@ -84,7 +84,7 @@ const themes={
 };
 const key='ploskost.appearance.v1';
 const defaults={background:'electric',blocks:'electric',font:'Fira Code',fontSize:16,corners:3};
-let state={...defaults,...JSON.parse(localStorage.getItem(key)||'{}')};
+let state={...defaults,...JSON.parse(localStorage.getItem(key)||'{}'),font:'Fira Code'};
 const $=id=>document.getElementById(id);
 function apply(){
  const b=themes[state.background]||themes.electric, p=themes[state.blocks]||themes.electric;
@@ -105,7 +105,7 @@ function sync(){$('backgroundTheme').value=state.background;$('blockTheme').valu
 renderThemes();sync();apply();
 $('backgroundTheme').addEventListener('change',e=>{state.background=e.target.value;apply()});
 $('blockTheme').addEventListener('change',e=>{state.blocks=e.target.value;apply()});
-$('fontFamily').addEventListener('change',e=>{state.font=e.target.value;apply()});
+$('fontFamily').value='Fira Code';
 $('fontSize').addEventListener('input',e=>{state.fontSize=Number(e.target.value);apply()});
 $('cornerStyle').addEventListener('change',e=>{state.corners=Number(e.target.value);apply()});
 $('save').addEventListener('click',()=>{localStorage.setItem(key,JSON.stringify(state));$('status').textContent='Сохранено в этом браузере';});
