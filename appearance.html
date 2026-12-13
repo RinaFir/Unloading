@@ -20,7 +20,7 @@ h1{font-size:24px;font-weight:500;letter-spacing:-.04em;margin:0 0 5px}h2{font-s
 .section-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}.hint{font-size:11px;color:var(--muted)}
 .theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .theme{border:1px solid #343A5A;background:#14192D;padding:9px;text-align:left;border-radius:3px}.theme[aria-pressed=true]{border:2px solid var(--accent);padding:8px}
-.swatches{display:flex;gap:4px;margin-bottom:9px}.swatches i{height:34px;flex:1;display:block}
+.art{height:82px;position:relative;overflow:hidden;margin-bottom:9px;border:1px solid #ffffff20;background:linear-gradient(160deg,var(--sky1),var(--sky2) 65%,var(--sky3))}.art:before{content:"";position:absolute;left:-4%;right:-4%;bottom:-1px;height:58%;background:var(--silhouette);clip-path:polygon(0 42%,8% 42%,8% 20%,14% 20%,14% 55%,22% 55%,22% 5%,31% 5%,31% 48%,39% 48%,39% 25%,46% 25%,46% 62%,55% 62%,55% 0,64% 0,64% 42%,72% 42%,72% 17%,80% 17%,80% 54%,89% 54%,89% 29%,96% 29%,96% 48%,100% 48%,100% 100%,0 100%)}.art:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--horizon);box-shadow:0 0 15px var(--horizon)}.art i{position:absolute;width:3px;height:3px;background:var(--stars);box-shadow:18px 15px var(--stars),57px 8px var(--stars),92px 24px var(--stars),135px 12px var(--stars),190px 19px var(--stars);top:9px;left:12px}.swatches{display:flex;gap:4px;margin-bottom:9px}.swatches i{height:34px;flex:1;display:block}
 .theme-name{font-size:13px;font-weight:600}.theme-desc{font-size:10px;color:var(--muted);margin-top:3px}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.field select{width:100%;padding:10px;background:#0B1020;color:var(--text);border:1px solid #343A5A;border-radius:3px}
 input[type=range]{width:100%;accent-color:var(--accent)}.range-line{display:flex;justify-content:space-between;align-items:center;font-size:12px}
@@ -95,7 +95,8 @@ function apply(){
  $('fontSizeValue').textContent=state.fontSize+' px';
 }
 function renderThemes(){
- $('themes').innerHTML=Object.entries(themes).map(([id,t])=>'<button class="theme" data-id="'+id+'" aria-pressed="false"><span class="swatches">'+t.blocks.slice(0,6).map(c=>'<i style="background:'+c+'"></i>').join('')+'</span><span class="theme-name">'+t.name+'</span><div class="theme-desc">'+t.desc+'</div></button>').join('');
+ const skies={electric:['#11164B','#6B38B6','#D33BAE'],pixel:['#5A58A5','#A68BD5','#E98BCB'],frozen:['#243D65','#739BC4','#C4D8EC'],violet:['#17134C','#4930A5','#B13CB9']};
+ $('themes').innerHTML=Object.entries(themes).map(([id,t])=>{const c=skies[id];return '<button class="theme" data-id="'+id+'" aria-pressed="false"><span class="art" style="--sky1:'+c[0]+';--sky2:'+c[1]+';--sky3:'+c[2]+';--silhouette:'+t.bg+';--horizon:'+t.accent+';--stars:'+t.text+'"><i></i></span><span class="swatches">'+t.blocks.slice(0,6).map(x=>'<i style="background:'+x+'"></i>').join('')+'</span><span class="theme-name">'+t.name+'</span><div class="theme-desc">'+t.desc+'</div></button>'}).join('');
  $('backgroundTheme').innerHTML=Object.entries(themes).map(([id,t])=>'<option value="'+id+'">'+t.name+'</option>').join('');
  $('blockTheme').innerHTML=$('backgroundTheme').innerHTML;
  $('themes').addEventListener('click',e=>{const btn=e.target.closest('.theme');if(!btn)return;state.background=btn.dataset.id;state.blocks=btn.dataset.id;sync();apply()});
