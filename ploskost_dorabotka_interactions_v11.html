@@ -1503,11 +1503,20 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(url), 1000);
   }
+  function syncSchemeColors(scheme){
+    (scheme.blocks||[]).forEach(block=>{
+      const style=blockStyle(block);
+      block.color=style.background;
+      if(block.childSchema) syncSchemeColors(block.childSchema);
+    });
+  }
   function exportCurrent(){
     const s = currentScheme();
+    syncSchemeColors(s);
     downloadJSON({ type:"whiteboard-scheme", version:1, scheme:s }, sanitizeFilename(s.name)+".json");
   }
   function exportAll(){
+    state.schemes.forEach(syncSchemeColors);
     downloadJSON({ type:"whiteboard-workspace", version:1, schemes: state.schemes }, "workspace.json");
   }
   function normalizeScheme(raw){
