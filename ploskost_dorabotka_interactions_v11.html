@@ -494,11 +494,12 @@
     </div>
   </div>
 
+<script src="./appearance_themes.js"></script>
 <script>
 (function(){
   "use strict";
   const SVGNS = "http://www.w3.org/2000/svg";
-  const PALETTE = ["#263653","#263F4B","#3A315A","#552D49","#34465C","#3C4B3D","#514034","#35404A"];
+  const PALETTE = (window.PLOSKOST_APPEARANCE && window.PLOSKOST_APPEARANCE.blockPalette) || (window.PLOSKOST_THEMES && window.PLOSKOST_THEMES.electric.blocks) || ["#C52DAE","#087FBA","#6546B8","#168EAA","#713C88","#3D6FAD","#B84A83","#0B8F9C"];
   const PEN_COLORS = ["#23262B","#F2967A","#8FB8DE","#F5D26B","#EDEEF0"];
   const ARROW_DEFAULT = "#9BA0AA";
   const ARROW_SELECTED = "#FF6A3D";
