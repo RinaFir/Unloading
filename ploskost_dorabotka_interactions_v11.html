@@ -159,7 +159,9 @@
   .block-text{
     display:block;flex:none;width:max-content;max-width:320px;min-width:0;height:auto;max-height:none;min-height:0;
     padding:6px 8px;outline:none;font-size:18px;line-height:1.4;color:var(--ink);
-    overflow:visible;overflow-x:visible;overflow-y:visible;cursor:text;word-break:break-word;overflow-wrap:anywhere;white-space:pre-wrap;
+    overflow:visible;overflow-x:visible;overflow-y:visible;cursor:text;touch-action:auto;
+    user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;
+    word-break:break-word;overflow-wrap:anywhere;white-space:pre-wrap;
   }
   .block-text:empty::before{content:"Текст…";opacity:.4;}
   .resize-handle{
@@ -925,11 +927,6 @@
       requestAnimationFrame(()=>{const live=document.getElementById("block-"+block.id);if(!live)return;block.w=live.offsetWidth;block.h=live.offsetHeight;renderConnections();positionStylePanel();});
     });
     text.addEventListener("pointerdown", ev=> ev.stopPropagation());
-    text.addEventListener("paste", ev=>{
-      ev.preventDefault();
-      const t = (ev.clipboardData || window.clipboardData).getData("text/plain");
-      document.execCommand("insertText", false, t);
-    });
     el.appendChild(text);
 
     if(block.childSchema){
