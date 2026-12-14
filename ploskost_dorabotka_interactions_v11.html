@@ -111,7 +111,7 @@
 
   /* ---------- connection action bar ---------- */
   .conn-action-bar{
-    position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:45;
+    position:fixed;top:auto;bottom:76px;left:50%;transform:translateX(-50%);z-index:60;max-width:calc(100vw - 20px);flex-wrap:wrap;justify-content:center;
     background:var(--panel);border:1px solid var(--accent);border-radius:10px;
     padding:6px;display:flex;gap:6px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4);
   }
@@ -126,7 +126,8 @@
   }
   .conn-action-bar button.active{border-color:var(--accent);color:var(--accent);}
   .conn-action-bar button:hover{border-color:#3a3f47;}
-  #connDel{color:#ff8a7a;}
+  #connDel{color:#ff8a7a;font-weight:600;min-height:38px;padding:8px 13px;border-color:rgba(255,138,122,.45);}
+  @media(max-width:700px){.conn-action-bar{bottom:82px;width:max-content;max-width:calc(100vw - 16px);gap:5px;padding:7px}.conn-action-bar button{min-height:40px;font-size:10px;padding:7px 8px}.conn-action-bar span{display:none}}
 
   /* ---------- canvas ---------- */
   #viewport{position:absolute;inset:0;overflow:hidden;background:var(--bg);cursor:default;touch-action:none;}
@@ -440,12 +441,12 @@
 
   <div id="readout" class="mono">x:0 y:0 100%</div>
 
-  <div id="connectHint" class="hidden">Связь: нажмите <b>на метку у края первого блока</b>, затем на метку у края второго. Точки соединения выбираются явно.</div>
+  <div id="connectHint" class="hidden">Связь: коснитесь первого блока, затем второго. Точки на краях — для ручного выбора стороны.</div>
   <div class="conn-action-bar hidden" id="connActionBar">
     <span title="Выберите тип направления связи">СВЯЗЬ</span>
     <button id="connOne" title="Направление от первого блока ко второму">→ Один: A → B</button>
     <button id="connTwo" title="Связь в обе стороны">↔ Двойная: A ↔ B</button>
-    <button id="connDel">Удалить</button>
+    <button id="connDel" type="button" title="Удалить выбранную связь">✕ Удалить связь</button>
   </div>
 
 
@@ -814,8 +815,16 @@
 
   // ---------- connect tool ----------
   function onBlockClickForConnect(block){
-    /* В режиме связи выбор выполняется только через явные боковые порты. */
-    if (state.connectStart && state.connectStart.blockId === block.id) return;
+    if (!state.connectStart){
+      state.connectStart = { blockId:block.id, side:"auto" };
+      updateConnectHighlight();
+      return;
+    }
+    const start = typeof state.connectStart === "string" ? {blockId:state.connectStart,side:"auto"} : state.connectStart;
+    if (start.blockId === block.id){ state.connectStart = null; updateConnectHighlight(); return; }
+    addConnection(start.blockId, block.id, start.side || "auto", "auto");
+    state.connectStart = null;
+    updateConnectHighlight();
   }
   function onPortClick(block, side){
     if (!state.connectStart){
@@ -958,9 +967,12 @@
     applyBlockStyleToElement(block, el);
 
     handle.addEventListener("pointerdown", ev=>{ ev.stopPropagation(); if (state.tool!=="select") return; startBlockDrag(ev, block); });
+    el.addEventListener("click", ev=>{
+      if (state.tool==="connect") { ev.stopPropagation(); onBlockClickForConnect(block); }
+    });
     el.addEventListener("pointerdown", ev=>{
       ev.stopPropagation();
-      if (state.tool==="connect"){ onBlockClickForConnect(block); return; }
+      if (state.tool==="connect") return;
       if (state.tool==="select"){ setSelectedBlock(block.id); setSelectedConnection(null); }
     });
 
