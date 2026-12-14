@@ -1511,11 +1511,16 @@
   }
   function normalizeScheme(raw){
     const idMap={};
-    const blocks=(raw.blocks||[]).map(b=>{
+    const legacyPalette=["#263653","#263F4B","#3A315A","#552D49","#34465C","#3C4B3D","#514034","#35404A"];
+    const blocks=(raw.blocks||[]).map((b,index)=>{
       const nid=uid();idMap[b.id]=nid;
-      return {id:nid,x:+b.x||0,y:+b.y||0,w:+b.w||180,h:+b.h||84,text:b.text||"",color:b.color||PALETTE[0],
-        kind:b.kind||(b.childSchema?"container":"note"),
-        style:Object.assign({},DEFAULT_BLOCK_STYLE,b.style||{},{background:(b.style&&b.style.background)||b.color||PALETTE[0]}),
+      const savedBackground=(b.style&&b.style.background)||b.color||PALETTE[0];
+      // Старые схемы хранили технические тёмные цвета, а редактор показывал палитру темы по порядку блоков.
+      // Переносим только эти известные служебные цвета в реальные цвета выбранной палитры.
+      const background=legacyPalette.includes(savedBackground)?PALETTE[index%PALETTE.length]:savedBackground;
+      const style=Object.assign({},DEFAULT_BLOCK_STYLE,b.style||{},{background});
+      return {id:nid,x:+b.x||0,y:+b.y||0,w:+b.w||180,h:+b.h||84,text:b.text||"",color:background,
+        kind:b.kind||(b.childSchema?"container":"note"),style,
         childSchema:b.childSchema?normalizeScheme(b.childSchema):null};
     });
     const connections=(raw.connections||[]).filter(c=>idMap[c.fromId]&&idMap[c.toId]).map(c=>({id:uid(),fromId:idMap[c.fromId],toId:idMap[c.toId],
