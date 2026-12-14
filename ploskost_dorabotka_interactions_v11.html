@@ -916,7 +916,7 @@
       state.selectedIds.block = block.id;
       stage="отрисовка блока";
       render();
-      showEditorStatus("БЛОК СОЗДАН · всего: "+s.blocks.length+"\\nинструмент: "+state.tool+" · отрисовка завершена");
+      showEditorStatus("БЛОК СОЗДАН · всего: "+s.blocks.length+"\\nотрисовка завершена");
       requestAnimationFrame(()=>{
         const el = document.querySelector("#block-"+block.id+" .block-text");
         if (el) el.focus();
@@ -1803,7 +1803,7 @@
 
   // ---------- viewport pointer handling ----------
   viewport.addEventListener("pointerdown", e=>{
-    showEditorStatus("ХОЛСТ ПОЛУЧИЛ НАЖАТИЕ · "+e.pointerType+"\\nинструмент: "+state.tool+" · цель: "+(e.target.id || e.target.className?.baseVal || e.target.className || e.target.tagName));
+    showEditorStatus("ХОЛСТ ПОЛУЧИЛ НАЖАТИЕ · "+e.pointerType+"\\nцель: "+(e.target.id || e.target.className?.baseVal || e.target.className || e.target.tagName));
     if (e.button===1){ e.preventDefault(); startPan(e); return; }
     if (e.button!==0) return;
     const interactive = e.target.closest && e.target.closest("button,input,textarea,select,a,[contenteditable='true'],.block");
