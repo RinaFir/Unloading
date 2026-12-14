@@ -854,11 +854,14 @@
   function connectionGeometry(a,b,c){
     const ca={x:a.x+a.w/2,y:a.y+a.h/2}, cb={x:b.x+b.w/2,y:b.y+b.h/2};
     const p1=sidePoint(a,c.fromSide,cb), p2=sidePoint(b,c.toSide,ca);
-    const distance=Math.max(48,Math.hypot(p2.x-p1.x,p2.y-p1.y)*.38);
+    const dx=p2.x-p1.x, dy=p2.y-p1.y, length=Math.hypot(dx,dy)||1;
+    const toward={x:dx/length,y:dy/length}, away={x:-toward.x,y:-toward.y};
+    const distance=Math.min(110,Math.max(22,length*.28));
     const vector = side => side==="top" ? {x:0,y:-1} : side==="right" ? {x:1,y:0} : side==="bottom" ? {x:0,y:1} : side==="left" ? {x:-1,y:0} : null;
     let v1=vector(c.fromSide), v2=vector(c.toSide);
-    if(!v1){ const dx=p2.x-p1.x,dy=p2.y-p1.y; const m=Math.hypot(dx,dy)||1; v1={x:dx/m,y:dy/m}; }
-    if(!v2){ const dx=p1.x-p2.x,dy=p1.y-p2.y; const m=Math.hypot(dx,dy)||1; v2={x:dx/m,y:dy/m}; }
+    // Если выбранная сторона смотрит от второго блока, не строим петлю — разворачиваем касательную к цели.
+    if(!v1 || v1.x*toward.x+v1.y*toward.y<.15) v1=toward;
+    if(!v2 || v2.x*away.x+v2.y*away.y<.15) v2=away;
     return {p1,p2,c1:{x:p1.x+v1.x*distance,y:p1.y+v1.y*distance},c2:{x:p2.x+v2.x*distance,y:p2.y+v2.y*distance}};
   }
   function deleteConnection(id){
