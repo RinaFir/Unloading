@@ -873,20 +873,44 @@
   }
 
   // ---------- block CRUD ----------
+  function showEditorError(stage, error){
+    console.error("[Ploskost]", stage, error);
+    let box=document.getElementById("ploskostRuntimeError");
+    if(!box){
+      box=document.createElement("div");
+      box.id="ploskostRuntimeError";
+      box.style.cssText="position:fixed;z-index:10000;left:12px;right:12px;top:64px;padding:12px 14px;border:1px solid #E56B75;border-radius:8px;background:#24151D;color:#FFE8EB;font:12px/1.5 'Fira Code',monospace;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 8px 28px #0008";
+      document.body.appendChild(box);
+    }
+    const message=error && (error.stack || error.message) || String(error || "Неизвестная ошибка");
+    box.textContent="ОШИБКА РЕДАКТОРА · "+stage+"\n"+message;
+  }
+  window.addEventListener("error", event=>showEditorError("JavaScript",event.error || event.message));
+  window.addEventListener("unhandledrejection", event=>showEditorError("Асинхронная операция",event.reason));
+
   function addBlockAt(pos){
-    const s = currentScheme();
-    const color = PALETTE[Math.floor(Math.random() * PALETTE.length)];
-    const block = { id: uid(), x: pos.x-30, y: pos.y-22, w: 60, h: 30, text: "", color,
-      style: Object.assign({}, DEFAULT_BLOCK_STYLE, { background: color }) };
-    s.blocks.push(block);
-    state.stylePanelOpen = false;
-    state.tool = "select"; document.body.classList.remove("connect-mode"); updateToolButtons(); updateCursor(); updateColorPanelMode();
-    state.selectedIds.block = block.id;
-    render();
-    requestAnimationFrame(()=>{
-      const el = document.querySelector("#block-"+block.id+" .block-text");
-      if (el) el.focus();
-    });
+    let stage="получение схемы";
+    try{
+      const s = currentScheme();
+      if(!s) throw new Error("Активная схема не найдена");
+      stage="создание модели блока";
+      const color = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+      const block = { id: uid(), x: pos.x-30, y: pos.y-22, w: 60, h: 30, text: "", color,
+        style: Object.assign({}, DEFAULT_BLOCK_STYLE, { background: color }) };
+      s.blocks.push(block);
+      state.stylePanelOpen = false;
+      stage="переключение инструмента";
+      state.tool = "select"; document.body.classList.remove("connect-mode"); updateToolButtons(); updateCursor(); updateColorPanelMode();
+      state.selectedIds.block = block.id;
+      stage="отрисовка блока";
+      render();
+      requestAnimationFrame(()=>{
+        const el = document.querySelector("#block-"+block.id+" .block-text");
+        if (el) el.focus();
+      });
+    }catch(error){
+      showEditorError(stage,error);
+    }
   }
   function deleteBlock(id){
     const s = currentScheme();
@@ -1768,8 +1792,8 @@
   viewport.addEventListener("pointerdown", e=>{
     if (e.button===1){ e.preventDefault(); startPan(e); return; }
     if (e.button!==0) return;
-    const targetIsBackground = (e.target===viewport || e.target===world || e.target===dotgrid || e.target.id==="svgLayer" || e.target.id==="blocksLayer");
-    if (!targetIsBackground) return;
+    const interactive = e.target.closest && e.target.closest("button,input,textarea,select,a,[contenteditable='true'],.block");
+    if (interactive) return;
 
     if (state.tool==="draw"){ startDraw(e); return; }
     if (state.tool==="add"){ addBlockAt(screenToWorld(e.clientX, e.clientY)); return; }
