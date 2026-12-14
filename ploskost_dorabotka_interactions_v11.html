@@ -1614,8 +1614,17 @@
     let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
     s.blocks.forEach(b=>{ minX=Math.min(minX,b.x); minY=Math.min(minY,b.y); maxX=Math.max(maxX,b.x+b.w); maxY=Math.max(maxY,b.y+b.h); });
     s.strokes.forEach(st=> st.points.forEach(p=>{ minX=Math.min(minX,p.x); minY=Math.min(minY,p.y); maxX=Math.max(maxX,p.x); maxY=Math.max(maxY,p.y); }));
-    // Кривые связей могут выходить за габариты блоков — резервируем место под изгибы и наконечники.
-    if (s.connections.length){ minX-=60; minY-=60; maxX+=60; maxY+=60; }
+    // Границы PNG учитывают реальные контрольные точки кривых и наконечники связей.
+    s.connections.forEach(connection=>{
+      const a=s.blocks.find(block=>block.id===connection.fromId);
+      const b=s.blocks.find(block=>block.id===connection.toId);
+      if(!a||!b)return;
+      const geometry=connectionGeometry(a,b,connection);
+      [geometry.p1,geometry.c1,geometry.c2,geometry.p2].forEach(point=>{
+        minX=Math.min(minX,point.x-10); minY=Math.min(minY,point.y-10);
+        maxX=Math.max(maxX,point.x+10); maxY=Math.max(maxY,point.y+10);
+      });
+    });
 
     const pad = Math.max(0, Number(document.getElementById("exportPadding").value) || 0);
     minX -= pad; minY -= pad; maxX += pad; maxY += pad;
