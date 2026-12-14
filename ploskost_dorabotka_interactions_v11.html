@@ -440,7 +440,7 @@
 
   <div id="readout" class="mono">x:0 y:0 100%</div>
 
-  <div id="connectHint" class="hidden">Связь: нажмите <b>в любом месте блока</b>, затем на втором. Точка соединения выберется автоматически; маленькие метки по краям задают сторону вручную.</div>
+  <div id="connectHint" class="hidden">Связь: нажмите <b>на метку у края первого блока</b>, затем на метку у края второго. Точки соединения выбираются явно.</div>
   <div class="conn-action-bar hidden" id="connActionBar">
     <span title="Выберите тип направления связи">СВЯЗЬ</span>
     <button id="connOne" title="Направление от первого блока ко второму">→ Один: A → B</button>
@@ -813,11 +813,8 @@
 
   // ---------- connect tool ----------
   function onBlockClickForConnect(block){
-    if (!state.connectStart){ state.connectStart = { blockId:block.id, side:"auto" }; updateConnectHighlight(); return; }
-    const start = typeof state.connectStart === "string" ? {blockId:state.connectStart,side:"auto"} : state.connectStart;
-    if (start.blockId === block.id){ state.connectStart = null; updateConnectHighlight(); return; }
-    addConnection(start.blockId, block.id, start.side, "auto");
-    state.connectStart = null; updateConnectHighlight();
+    /* В режиме связи выбор выполняется только через явные боковые порты. */
+    if (state.connectStart && state.connectStart.blockId === block.id) return;
   }
   function onPortClick(block, side){
     if (!state.connectStart){
@@ -864,8 +861,9 @@
   // ---------- block CRUD ----------
   function addBlockAt(pos){
     const s = currentScheme();
-    const block = { id: uid(), x: pos.x-30, y: pos.y-22, w: 60, h: 30, text: "", color: state.blockColor,
-      style: Object.assign({}, DEFAULT_BLOCK_STYLE, { background: state.blockColor }) };
+    const color = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+    const block = { id: uid(), x: pos.x-30, y: pos.y-22, w: 60, h: 30, text: "", color,
+      style: Object.assign({}, DEFAULT_BLOCK_STYLE, { background: color }) };
     s.blocks.push(block);
     state.stylePanelOpen = false;
     state.tool = "select"; document.body.classList.remove("connect-mode"); updateToolButtons(); updateCursor(); updateColorPanelMode();
@@ -995,6 +993,7 @@
       line.setAttribute("stroke", selected ? "var(--accent)" : "var(--arrow)");
       line.setAttribute("stroke-width", selected ? "2.4" : "1.8");
       line.setAttribute("marker-end", "url(#arrow-end)");
+      line.style.pointerEvents = "none";
       if (c.type === "two") line.setAttribute("marker-start", "url(#arrow-start)");
 
       g.appendChild(hit); g.appendChild(line);
