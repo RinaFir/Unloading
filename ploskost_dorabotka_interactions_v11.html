@@ -995,7 +995,7 @@
 
       const line = document.createElementNS(SVGNS, "path");
       line.setAttribute("d",d); line.setAttribute("fill","none");
-      line.setAttribute("stroke", selected ? ARROW_SELECTED : ARROW_DEFAULT);
+      line.setAttribute("stroke", selected ? "var(--accent)" : `var(--arrow-${(connectionIndex%6)+1}, var(--arrow))`);
       line.setAttribute("stroke-width", selected ? "2.4" : "1.8");
       line.setAttribute("marker-end", "url(#arrow-end)");
       if (c.type === "two") line.setAttribute("marker-start", "url(#arrow-start)");
