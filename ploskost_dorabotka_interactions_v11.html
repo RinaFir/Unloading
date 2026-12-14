@@ -581,9 +581,7 @@
     if (!hasSavedBackground && block.color) block.style.background = block.color;
     // Migrate the previous dark-on-light defaults to readable light text on dark blocks.
     if (block.style.color === "#23262B") block.style.color = DEFAULT_BLOCK_STYLE.color;
-    if (["#F5D26B","#F2967A","#9AC1A0","#8FB8DE","#B79FD1","#E8A0BF","#A9AFBB","#6FBF9E"].includes(block.style.background)) {
-      block.style.background = DEFAULT_BLOCK_STYLE.background;
-    }
+    // Сохранённый цвет блока — источник истины. Не перекрашиваем старые схемы при открытии.
     block.color = block.style.background;
     return block.style;
   }
