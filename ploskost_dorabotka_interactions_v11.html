@@ -1614,6 +1614,8 @@
     let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
     s.blocks.forEach(b=>{ minX=Math.min(minX,b.x); minY=Math.min(minY,b.y); maxX=Math.max(maxX,b.x+b.w); maxY=Math.max(maxY,b.y+b.h); });
     s.strokes.forEach(st=> st.points.forEach(p=>{ minX=Math.min(minX,p.x); minY=Math.min(minY,p.y); maxX=Math.max(maxX,p.x); maxY=Math.max(maxY,p.y); }));
+    // Кривые связей могут выходить за габариты блоков — резервируем место под изгибы и наконечники.
+    if (s.connections.length){ minX-=60; minY-=60; maxX+=60; maxY+=60; }
 
     const pad = Math.max(0, Number(document.getElementById("exportPadding").value) || 0);
     minX -= pad; minY -= pad; maxX += pad; maxY += pad;
@@ -1631,17 +1633,25 @@
     const originX = minX, originY = minY;
     const tp = (x,y) => ({ x:(x-originX)*scale, y:(y-originY)*scale });
 
-    // связи
-    ctx.strokeStyle = "#4A4E57"; ctx.fillStyle = "#4A4E57"; ctx.lineWidth = 1.8*scale;
-    s.connections.forEach(c=>{
-      const a = s.blocks.find(b=>b.id===c.fromId), b = s.blocks.find(x=>x.id===c.toId);
+    // Связи: та же геометрия, стороны, кривая и стиль, что и в SVG-редакторе.
+    const arrowColor = getComputedStyle(document.documentElement).getPropertyValue("--arrow").trim() || ARROW_DEFAULT;
+    const arrowWidth = 1.8;
+    ctx.strokeStyle = arrowColor; ctx.fillStyle = arrowColor;
+    ctx.lineWidth = arrowWidth*scale; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    s.connections.forEach(connection=>{
+      const a = s.blocks.find(block=>block.id===connection.fromId);
+      const b = s.blocks.find(block=>block.id===connection.toId);
       if (!a || !b) return;
-      const ca = { x:a.x+a.w/2, y:a.y+a.h/2 }, cb = { x:b.x+b.w/2, y:b.y+b.h/2 };
-      const p1 = borderPoint(a, cb.x, cb.y), p2 = borderPoint(b, ca.x, ca.y);
-      const c1 = tp(p1.x,p1.y), c2 = tp(p2.x,p2.y);
-      ctx.beginPath(); ctx.moveTo(c1.x,c1.y); ctx.lineTo(c2.x,c2.y); ctx.stroke();
-      drawArrowHead(ctx, c1, c2, 8*scale);
-      if (c.type==="two") drawArrowHead(ctx, c2, c1, 8*scale);
+      const {p1,p2,c1,c2} = connectionGeometry(a,b,connection);
+      const start = tp(p1.x,p1.y), control1 = tp(c1.x,c1.y);
+      const control2 = tp(c2.x,c2.y), end = tp(p2.x,p2.y);
+      ctx.beginPath();
+      ctx.moveTo(start.x,start.y);
+      ctx.bezierCurveTo(control1.x,control1.y,control2.x,control2.y,end.x,end.y);
+      ctx.stroke();
+      // Наконечник ориентируется по касательной кривой в точке её окончания.
+      drawArrowHead(ctx, control2, end, 7.5*scale);
+      if (connection.type==="two") drawArrowHead(ctx, control1, start, 7.5*scale);
     });
 
     // рисование от руки
