@@ -23,13 +23,7 @@
       #logo,.tab-name,.file-btn,.tool-label,.setting-field,.settings-head {font-size:var(--ploskost-font-size)!important}
       .tool-btn,#zoomBar button {font-size:calc(var(--ploskost-font-size) * 1.1)!important}
       .block,.node-card,.tree-node,.bulk,.inspector-empty,button,input,textarea,select {border-radius:var(--radius)!important}
-      .block:nth-child(6n+1){--theme-block:var(--ploskost-block-1)}
-      .block:nth-child(6n+2){--theme-block:var(--ploskost-block-2)}
-      .block:nth-child(6n+3){--theme-block:var(--ploskost-block-3)}
-      .block:nth-child(6n+4){--theme-block:var(--ploskost-block-4)}
-      .block:nth-child(6n+5){--theme-block:var(--ploskost-block-5)}
-      .block:nth-child(6n){--theme-block:var(--ploskost-block-6)}
-      .block:not([data-user-color="true"]){background:var(--theme-block)!important}
+      /* Цвет фона блока берётся из самой схемы. Тема не должна перезаписывать сохранённые цвета. */
       .node-card{background:var(--ploskost-block-1)!important}
       .node-head{background:var(--panel-2)!important;color:var(--accent)!important}
       .stage-body,#viewport{background-color:var(--bg)!important}
