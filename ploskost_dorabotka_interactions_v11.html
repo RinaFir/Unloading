@@ -873,8 +873,20 @@
   }
 
   // ---------- block CRUD ----------
+  function showEditorStatus(message, isError=false){
+    let box=document.getElementById("ploskostRuntimeStatus");
+    if(!box){
+      box=document.createElement("div");
+      box.id="ploskostRuntimeStatus";
+      box.style.cssText="position:fixed;z-index:10001;left:10px;right:10px;bottom:58px;padding:8px 11px;border:1px solid var(--border);border-radius:7px;background:var(--panel);color:var(--text);font:11px/1.45 'Fira Code',monospace;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none";
+      document.body.appendChild(box);
+    }
+    box.style.borderColor=isError?"#E56B75":"var(--accent)";
+    box.textContent=message;
+  }
   function showEditorError(stage, error){
     console.error("[Ploskost]", stage, error);
+    showEditorStatus("СБОЙ · "+stage+"\\n"+(error && (error.message || String(error)) || "Неизвестная ошибка"),true);
     let box=document.getElementById("ploskostRuntimeError");
     if(!box){
       box=document.createElement("div");
@@ -904,6 +916,7 @@
       state.selectedIds.block = block.id;
       stage="отрисовка блока";
       render();
+      showEditorStatus("БЛОК СОЗДАН · всего: "+s.blocks.length+"\\nинструмент: "+state.tool+" · отрисовка завершена");
       requestAnimationFrame(()=>{
         const el = document.querySelector("#block-"+block.id+" .block-text");
         if (el) el.focus();
@@ -1790,6 +1803,7 @@
 
   // ---------- viewport pointer handling ----------
   viewport.addEventListener("pointerdown", e=>{
+    showEditorStatus("ХОЛСТ ПОЛУЧИЛ НАЖАТИЕ · "+e.pointerType+"\\nинструмент: "+state.tool+" · цель: "+(e.target.id || e.target.className?.baseVal || e.target.className || e.target.tagName));
     if (e.button===1){ e.preventDefault(); startPan(e); return; }
     if (e.button!==0) return;
     const interactive = e.target.closest && e.target.closest("button,input,textarea,select,a,[contenteditable='true'],.block");
@@ -1801,6 +1815,7 @@
     if (state.tool==="select"){ setSelectedBlock(null); setSelectedConnection(null); startPan(e); return; }
   });
   document.getElementById("btnCreateFirstBlock").addEventListener("click", ()=>{
+    showEditorStatus("КНОПКА СОЗДАНИЯ СРАБОТАЛА · вызываю addBlockAt()");
     const r = viewport.getBoundingClientRect();
     addBlockAt(screenToWorld(r.left + r.width/2, r.top + r.height/2));
   });
