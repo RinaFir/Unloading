@@ -151,12 +151,11 @@
   .block.is-pending{outline:2px dashed var(--accent);outline-offset:2px;}
   .block-handle{height:24px;min-height:24px;flex:none;cursor:grab;display:flex;align-items:center;justify-content:center;border-radius:8px 8px 0 0;background:rgba(0,0,0,.10);touch-action:none;user-select:none;-webkit-user-select:none;}
   .block-handle:active{cursor:grabbing;}
-  .block-handle::after{content:"ПЕРЕМЕСТИТЬ";font:9px 'Fira Code',monospace;letter-spacing:.04em;color:rgba(240,243,255,.62);margin-left:7px;}
-  .block-handle .grip{width:18px;height:8px;position:relative;flex:none;}
-  .block-handle .grip::before,.block-handle .grip::after{content:"";position:absolute;left:0;right:0;height:2px;border-radius:2px;background:rgba(240,243,255,.58);}
+  .block-handle .grip{width:22px;height:8px;position:relative;flex:none;}
+  .block-handle .grip::before,.block-handle .grip::after{content:"";position:absolute;left:0;right:0;height:2px;border-radius:2px;background:rgba(240,243,255,.72);}
   .block-handle .grip::before{top:1px;}
   .block-handle .grip::after{top:5px;}
-  @media(max-width:700px){.block-handle{height:30px;min-height:30px}.block-handle::after{font-size:10px}}
+  @media(max-width:700px){.block-handle{height:30px;min-height:30px}}
   .block-text{
     display:block;flex:none;width:max-content;max-width:320px;min-width:0;height:auto;max-height:none;min-height:0;
     padding:6px 8px;outline:none;font-size:18px;line-height:1.4;color:var(--ink);
@@ -980,7 +979,7 @@
   function renderConnections(){
     connGroup.innerHTML = "";
     const s = currentScheme();
-    s.connections.forEach(c=>{
+    s.connections.forEach((c, connectionIndex)=>{
       const a = s.blocks.find(b=>b.id===c.fromId), b = s.blocks.find(x=>x.id===c.toId);
       if (!a || !b) return;
       const {p1,p2,c1,c2} = connectionGeometry(a,b,c);
