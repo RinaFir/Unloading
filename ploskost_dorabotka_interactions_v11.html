@@ -158,7 +158,7 @@
   @media(max-width:700px){.block-handle{height:30px;min-height:30px}}
   .block-text{
     display:block;flex:none;width:max-content;max-width:320px;min-width:0;height:auto;max-height:none;min-height:0;
-    padding:6px 8px;outline:none;font-size:18px;line-height:1.4;color:var(--ink);
+    padding:4px;outline:none;font-size:18px;line-height:1.4;color:var(--ink);
     overflow:visible;overflow-x:visible;overflow-y:visible;cursor:text;touch-action:auto;
     user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;
     word-break:break-word;overflow-wrap:anywhere;white-space:pre-wrap;
@@ -507,7 +507,7 @@
   const DEFAULT_BLOCK_STYLE = {
     background: PALETTE[0], color: "#F0F3FF", fontFamily: "Fira Code",
     fontSize: 18, fontWeight: 500, textAlign: "left", verticalAlign: "center",
-    lineHeight: 1.4, borderColor: "#2C3036", borderWidth: 1, padding: 6
+    lineHeight: 1.4, borderColor: "#2C3036", borderWidth: 1, padding: 4
   };
   const MIN_SCALE = 0.15, MAX_SCALE = 3;
 
@@ -583,6 +583,7 @@
     if (!hasSavedBackground && block.color) block.style.background = block.color;
     // Migrate the previous dark-on-light defaults to readable light text on dark blocks.
     if (block.style.color === "#23262B") block.style.color = DEFAULT_BLOCK_STYLE.color;
+    if (Number(block.style.padding) === 6) block.style.padding = 4;
     // Сохранённый цвет блока — источник истины. Не перекрашиваем старые схемы при открытии.
     block.color = block.style.background;
     return block.style;
