@@ -743,11 +743,26 @@
     const b = selectedBlock();
     if (!b) return;
     const numeric = ["fontSize","fontWeight","lineHeight","borderWidth","padding"].includes(key);
+    const parsed = numeric ? Number(value) : value;
+    if (numeric && !Number.isFinite(parsed)) return;
     b.style = blockStyle(b);
-    b.style[key] = numeric ? Number(value) : value;
+    b.style[key] = parsed;
     b.color = b.style.background;
     const el = document.getElementById("block-" + b.id);
-    if (el) applyBlockStyleToElement(b, el);
+    if (el) {
+      applyBlockStyleToElement(b, el);
+      // Re-measure after the browser has applied the new typography.
+      requestAnimationFrame(()=>{
+        const live = document.getElementById("block-" + b.id);
+        if (!live) return;
+        b.w = live.offsetWidth;
+        b.h = live.offsetHeight;
+        renderConnections();
+        scheduleWorkspaceSave();
+      });
+    } else {
+      scheduleWorkspaceSave();
+    }
   }
 
   // ---------- geometry helpers ----------
