@@ -61,7 +61,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}.range-line{display:flex
 </div>
 </section>
 <section class="section">
-<div class="section-head"><div><h2>Геометрия</h2><div class="hint">Без стандартных пухлых карточек.</div></div></div>
+<div class="section-head"><div><h2>Геометрия</h2><div class="hint">Настройки формы и размеров элементов.</div></div></div>
+<div class="field" style="margin-bottom:18px"><label for="blockMaxWidth">Максимальная ширина блоков</label><div class="range-line"><span>140 px</span><strong id="blockWidthValue">320 px</strong><span>640 px</span></div><input id="blockMaxWidth" type="range" min="140" max="640" step="20" value="320"><div class="hint">Применяется ко всем блокам во всех схемах редактора.</div></div>
 <div class="field"><label for="cornerStyle">Углы блоков и панелей</label><select id="cornerStyle"><option value="0">Прямые</option><option value="3" selected>Минимальные</option><option value="7">Умеренные</option></select></div>
 <div class="actions"><button class="primary" id="save">Сохранить оформление</button><button id="reset">Сбросить</button><span class="status" id="status" aria-live="polite"></span></div>
 </section>
@@ -80,6 +81,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}.range-line{display:flex
 const themes=window.PLOSKOST_THEMES;
 const key='ploskost.appearance.v1';
 const defaults={background:'electric',blocks:'electric',font:'Fira Code',fontSize:16,corners:3};
+const blockWidthKey='ploskost.block-width.v1';
+let blockMaxWidth=Math.min(640,Math.max(140,Number(localStorage.getItem(blockWidthKey))||320));
 let state={...defaults,...JSON.parse(localStorage.getItem(key)||'{}'),font:'Fira Code'};
 const $=id=>document.getElementById(id);
 function apply(){
@@ -97,13 +100,14 @@ function renderThemes(){
  $('blockTheme').innerHTML=$('backgroundTheme').innerHTML;
  $('themes').addEventListener('click',e=>{const btn=e.target.closest('.theme');if(!btn)return;state.background=btn.dataset.id;state.blocks=btn.dataset.id;sync();apply()});
 }
-function sync(){$('backgroundTheme').value=state.background;$('blockTheme').value=state.blocks;$('fontFamily').value=state.font;$('fontSize').value=state.fontSize;$('cornerStyle').value=state.corners}
+function sync(){$('backgroundTheme').value=state.background;$('blockTheme').value=state.blocks;$('fontFamily').value=state.font;$('fontSize').value=state.fontSize;$('cornerStyle').value=state.corners;$('blockMaxWidth').value=blockMaxWidth;$('blockWidthValue').textContent=blockMaxWidth+' px'}
 renderThemes();sync();apply();
 $('backgroundTheme').addEventListener('change',e=>{state.background=e.target.value;apply()});
 $('blockTheme').addEventListener('change',e=>{state.blocks=e.target.value;apply()});
 $('fontFamily').value='Fira Code';
 $('fontSize').addEventListener('input',e=>{state.fontSize=Number(e.target.value);apply()});
 $('cornerStyle').addEventListener('change',e=>{state.corners=Number(e.target.value);apply()});
+$('blockMaxWidth').addEventListener('input',e=>{blockMaxWidth=Math.min(640,Math.max(140,Number(e.target.value)||320));$('blockWidthValue').textContent=blockMaxWidth+' px';localStorage.setItem(blockWidthKey,String(blockMaxWidth));});
 $('save').addEventListener('click',()=>{localStorage.setItem(key,JSON.stringify(state));$('status').textContent='Сохранено в этом браузере';});
 $('reset').addEventListener('click',()=>{state={...defaults};sync();apply();localStorage.removeItem(key);$('status').textContent='Настройки сброшены';});
 </script>
