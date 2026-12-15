@@ -159,7 +159,7 @@
   @media(max-width:700px){.block-handle{height:30px;min-height:30px}}
   .block-text{
     display:block;flex:none;width:max-content;max-width:var(--ploskost-block-max-width,320px);min-width:0;height:auto;max-height:none;min-height:0;
-    padding:4px;outline:none;font-size:18px;line-height:1.4;color:var(--ink);
+    padding:12px;outline:none;font-size:18px;line-height:1.4;color:var(--ink);
     overflow:visible;overflow-x:visible;overflow-y:visible;cursor:text;touch-action:auto;
     user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;
     word-break:break-word;overflow-wrap:anywhere;white-space:pre-wrap;
@@ -510,7 +510,7 @@
   const DEFAULT_BLOCK_STYLE = {
     background: PALETTE[0], color: "#F0F3FF", fontFamily: "Fira Code",
     fontSize: 18, fontWeight: 500, textAlign: "left", verticalAlign: "center",
-    lineHeight: 1.4, borderColor: "#2C3036", borderWidth: 1, padding: 4
+    lineHeight: 1.4, borderColor: "#2C3036", borderWidth: 1, padding: 12
   };
   const MIN_SCALE = 0.15, MAX_SCALE = 3;
   const BLOCK_WIDTH_STORAGE_KEY = "ploskost.block-width.v1";
@@ -673,7 +673,7 @@
       text.style.fontWeight = st.fontWeight;
       text.style.textAlign = st.textAlign;
       text.style.lineHeight = st.lineHeight;
-      text.style.padding = st.padding + "px";
+      text.style.padding = "12px";
       text.style.justifyContent = st.verticalAlign === "center" ? "center" : st.verticalAlign === "bottom" ? "flex-end" : "flex-start";
     }
   }
@@ -1839,7 +1839,7 @@
     const strokes=scheme.strokes.map(st=>'<polyline points="'+(st.points||[]).map(p=>{const q=pos(p);return q.x+","+q.y;}).join(" ")+'" stroke="'+htmlEscape(st.color||"#9BA0AA")+'" stroke-width="'+Math.max(1,Number(st.width)||2)+'"/>').join("");
     const blocks=scheme.blocks.map(b=>{
       const st=blockStyle(b),p=pos({x:b.x,y:b.y});
-      return '<article class="block" style="left:'+p.x+'px;top:'+p.y+'px;width:'+Math.max(40,b.w)+'px;min-height:'+Math.max(28,b.h)+'px;background:'+htmlEscape(st.background)+';color:'+htmlEscape(st.color)+';border:'+Math.max(0,Number(st.borderWidth)||1)+'px solid '+htmlEscape(st.borderColor)+';padding:'+Math.max(0,Number(st.padding)||0)+'px;text-align:'+htmlEscape(st.textAlign)+';font-family:'+htmlEscape(st.fontFamily||"Fira Code")+',monospace;font-size:'+Math.max(8,Number(st.fontSize)||18)+'px;font-weight:'+Math.max(100,Number(st.fontWeight)||500)+';line-height:'+Math.max(.8,Number(st.lineHeight)||1.4)+'">'+htmlEscape(b.text||"").replace(/\n/g,"<br>")+'</article>';
+      return '<article class="block" style="left:'+p.x+'px;top:'+p.y+'px;width:'+Math.max(40,b.w)+'px;min-height:'+Math.max(28,b.h)+'px;background:'+htmlEscape(st.background)+';color:'+htmlEscape(st.color)+';border:'+Math.max(0,Number(st.borderWidth)||1)+'px solid '+htmlEscape(st.borderColor)+';padding:12px;text-align:'+htmlEscape(st.textAlign)+';font-family:'+htmlEscape(st.fontFamily||"Fira Code")+',monospace;font-size:'+Math.max(8,Number(st.fontSize)||18)+'px;font-weight:'+Math.max(100,Number(st.fontWeight)||500)+';line-height:'+Math.max(.8,Number(st.lineHeight)||1.4)+'">'+htmlEscape(b.text||"").replace(/\n/g,"<br>")+'</article>';
     }).join("");
     const text=serializeSchemeText(scheme);
     const title=htmlEscape(scheme.name||"Схема Ploskost");
