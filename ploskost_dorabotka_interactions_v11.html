@@ -147,7 +147,7 @@
   #emptyHint .empty-create:hover{filter:brightness(1.15)}
 
   /* ---------- blocks ---------- */
-  .block{position:absolute;width:max-content;max-width:320px;height:auto;min-width:0;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:visible;}
+  .block{position:absolute;width:max-content;max-width:var(--ploskost-block-max-width,320px);height:auto;min-width:0;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:visible;}
   .block.is-selected{outline:2px solid var(--accent);outline-offset:2px;}
   .block.is-pending{outline:2px dashed var(--accent);outline-offset:2px;}
   .block-handle{height:24px;min-height:24px;flex:none;cursor:grab;display:flex;align-items:center;justify-content:center;border-radius:8px 8px 0 0;background:rgba(0,0,0,.10);touch-action:none;user-select:none;-webkit-user-select:none;}
@@ -158,7 +158,7 @@
   .block-handle .grip::after{top:5px;}
   @media(max-width:700px){.block-handle{height:30px;min-height:30px}}
   .block-text{
-    display:block;flex:none;width:max-content;max-width:320px;min-width:0;height:auto;max-height:none;min-height:0;
+    display:block;flex:none;width:max-content;max-width:var(--ploskost-block-max-width,320px);min-width:0;height:auto;max-height:none;min-height:0;
     padding:4px;outline:none;font-size:18px;line-height:1.4;color:var(--ink);
     overflow:visible;overflow-x:visible;overflow-y:visible;cursor:text;touch-action:auto;
     user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;
@@ -359,6 +359,11 @@
       </div>
     </div>
     <div id="styleControls">
+      <label class="setting-field">Общая ширина блоков · <output id="blockWidthValue">320 px</output>
+        <input id="blockMaxWidth" type="range" min="140" max="640" step="20" value="320">
+      </label>
+      <div class="settings-note">Меняет ширину всех блоков во всех схемах.</div>
+      <div class="setting-grid">
       <label class="setting-field">Шрифт
         <select id="fontFamily">
           <option value="Fira Code" selected>Fira Code</option>
@@ -410,7 +415,8 @@
       <label class="setting-field">Внутренние отступы, px
         <input id="blockPadding" type="number" min="0" max="48" value="10">
       </label>
-      <div class="settings-note" id="styleHint">Выберите блок, чтобы изменить его оформление.</div>
+      <div class="settings-note" id="styleHint">Изменения применяются к выбранному блоку.</div>
+      </div>
     </div>
   </aside>
 
@@ -513,6 +519,13 @@
     lineHeight: 1.4, borderColor: "#2C3036", borderWidth: 1, padding: 4
   };
   const MIN_SCALE = 0.15, MAX_SCALE = 3;
+  const BLOCK_WIDTH_STORAGE_KEY = "ploskost.block-width.v1";
+  let globalBlockMaxWidth = 320;
+  try {
+    const savedWidth = Number(localStorage.getItem(BLOCK_WIDTH_STORAGE_KEY));
+    if (Number.isFinite(savedWidth) && savedWidth >= 140 && savedWidth <= 640) globalBlockMaxWidth = savedWidth;
+  } catch (_) {}
+  document.documentElement.style.setProperty("--ploskost-block-max-width", globalBlockMaxWidth + "px");
 
   let _idc = 0;
   const uid = () => "id" + (++_idc) + "_" + Math.random().toString(36).slice(2, 7);
@@ -618,6 +631,30 @@
     borderColor: document.getElementById("blockBorderColor"), borderWidth: document.getElementById("blockBorderWidth"),
     padding: document.getElementById("blockPadding")
   };
+  const blockMaxWidthInput = document.getElementById("blockMaxWidth");
+  const blockWidthValue = document.getElementById("blockWidthValue");
+  function applyGlobalBlockWidth(value){
+    globalBlockMaxWidth = clamp(Math.round(Number(value)||320),140,640);
+    document.documentElement.style.setProperty("--ploskost-block-max-width",globalBlockMaxWidth+"px");
+    if(blockMaxWidthInput) blockMaxWidthInput.value=String(globalBlockMaxWidth);
+    if(blockWidthValue) blockWidthValue.textContent=globalBlockMaxWidth+" px";
+    try{localStorage.setItem(BLOCK_WIDTH_STORAGE_KEY,String(globalBlockMaxWidth));}catch(_){}
+    requestAnimationFrame(()=>{
+      const scheme=currentScheme();
+      if(!scheme)return;
+      scheme.blocks.forEach(block=>{
+        const el=document.getElementById("block-"+block.id);
+        if(el){block.w=el.offsetWidth;block.h=el.offsetHeight;}
+      });
+      renderConnections();
+      scheduleWorkspaceSave();
+    });
+  }
+  if(blockMaxWidthInput){
+    blockMaxWidthInput.value=String(globalBlockMaxWidth);
+    if(blockWidthValue)blockWidthValue.textContent=globalBlockMaxWidth+" px";
+    blockMaxWidthInput.addEventListener("input",()=>applyGlobalBlockWidth(blockMaxWidthInput.value));
+  }
 
   function blockStyle(block){
     const hasSavedBackground = !!(block.style && block.style.background);
