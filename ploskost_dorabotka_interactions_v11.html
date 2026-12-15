@@ -1584,7 +1584,7 @@
     setTimeout(()=>importTextEl.focus(),0);
   }
   function openTextImporter(targetBlockId){
-    state.jsonImportMode=false;
+    resetStructuredDiff();state.textEditMode=false;state.textEditScheme=null;state.jsonImportMode=false;
     document.getElementById("importModeText").classList.add("active");document.getElementById("importModeJSON").classList.remove("active");document.getElementById("importModeText").setAttribute("aria-selected","true");document.getElementById("importModeJSON").setAttribute("aria-selected","false");
     document.querySelector(".import-help").innerHTML="Формат: <code>[[БЛОК:Название]]</code> начинает новый блок-раздел, <code>[[/БЛОК]]</code> закрывает его. Текст между метками становится заметками. Пустые строки разделяют заметки. Вложенные метки создают вложенные уровни.";
     state.textImportTargetId=targetBlockId||null;
