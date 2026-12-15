@@ -1549,7 +1549,7 @@
     let imported=[];
     if(data&&data.type==="whiteboard-workspace"&&Array.isArray(data.schemes)) imported=data.schemes;
     else if(data&&data.type==="whiteboard-scheme"&&data.scheme) imported=[data.scheme];
-    else if(data&&Array.isArray(data.blocks)) imported=[data];
+    else if(data&&Array.isArray(data.blocks)&&(data.blocks.length===0||data.blocks.every(b=>b&&typeof b==="object"&&("x" in b||"y" in b||"text" in b||"childSchema" in b)))) imported=[data];
     else if(data&&typeof data==="object") imported=[jsonValueToScheme(data,Array.isArray(data)?"JSON-массив":"JSON-объект")];
     else throw new Error("Для построения схемы нужен JSON-объект или массив.");
     if(!imported.length) throw new Error("В JSON нет схем.");
