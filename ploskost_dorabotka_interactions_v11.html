@@ -454,7 +454,7 @@
   <div id="textImportOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="importDialogTitle">
     <section id="textImportDialog">
       <div class="import-head"><div><div class="import-title" id="importDialogTitle">ТЕКСТОВЫЙ РАЗБОР</div><div class="import-subtitle">Вставь текст, отметь границы смысловых блоков и собери из них вложенную схему.</div></div><button class="panel-toggle" id="btnCloseTextImport" title="Закрыть">×</button></div>
-      <div class="import-mode-tabs" role="tablist" aria-label="Источник для схемы"><button type="button" id="importModeText" class="active" role="tab" aria-selected="true">Обычный текст</button><button type="button" id="importModeJSON" role="tab" aria-selected="false">JSON-код</button></div>
+      <div class="import-mode-tabs" role="tablist" aria-label="Источник для схемы"><button type="button" id="importModeText" class="active" role="tab" aria-selected="true">Обычный текст</button><button type="button" id="importModeJSON" role="tab" aria-selected="false">JSON-код</button><button type="button" id="importModeHTML" role="tab" aria-selected="false">HTML</button></div>
       <input id="importName" type="text" value="Схема из текста" aria-label="Название схемы или раздела">
       <div class="import-tools"><button id="btnInsertOpenTag">＋ Начало блока</button><button id="btnInsertCloseTag">－ Конец блока</button><button id="btnInsertExample">Вставить пример</button></div>
       <textarea id="importText" spellcheck="false" placeholder="Вставь сюда заметку, статью или любой текст.
@@ -1655,10 +1655,84 @@
       importStatusEl.textContent=err instanceof SyntaxError?"JSON пока некорректен: проверь скобки, кавычки и запятые.":err.message;
     }
   }
+  function parseHTMLImport(source){
+    const doc=new DOMParser().parseFromString(String(source||""),"text/html");
+    if(!doc.body||!doc.body.textContent.trim()&&!doc.querySelector("#schemeText,.text-layer")) throw new Error("HTML пустой или не содержит читаемого содержимого.");
+    // HTML, созданный самой Плоскостью, содержит полный структурный текстовый слой.
+    const textLayer=doc.querySelector("#schemeText,.text-layer,textarea[data-ploskost-text]");
+    if(textLayer){
+      const sourceText=textLayer.value||textLayer.textContent||"";
+      const parsed=parseStructuredText(sourceText);
+      if(parsed.errors.length)throw new Error("Не удалось разобрать текстовый слой HTML: "+parsed.errors.join(" "));
+      if(!parsed.stats.n)throw new Error("В текстовом слое HTML нет блоков.");
+      return [parsed.scheme];
+    }
+    // Для произвольного HTML используем заголовки как уровни, а абзацы и списки — как заметки.
+    const root=makeScheme((doc.title||doc.querySelector("h1")?.textContent||"Схема из HTML").trim());
+    const stack=[{level:0,scheme:root}];
+    const ignored=new Set(["SCRIPT","STYLE","NOSCRIPT","SVG","NAV","BUTTON","INPUT","TEXTAREA","SELECT","OPTION","FOOTER","HEADER"]);
+    const addNote=(parent,text)=>{
+      const value=String(text||"").replace(/\\s+/g," ").trim();if(!value)return;
+      const i=parent.blocks.length,color=PALETTE[i%PALETTE.length],x=70+(i%2)*350,y=70+Math.floor(i/2)*210;
+      parent.blocks.push({id:uid(),x,y,w:290,h:Math.max(90,Math.min(260,90+Math.ceil(value.length/48)*20)),text:value,color,kind:"note",style:Object.assign({},DEFAULT_BLOCK_STYLE,{background:color})});
+    };
+    const walk=node=>{
+      if(node.nodeType!==1||ignored.has(node.tagName))return;
+      const tag=node.tagName.toLowerCase(),heading=/^h([1-6])$/.exec(tag);
+      if(heading){
+        const level=Number(heading[1]),label=node.textContent.trim();
+        if(label){
+          while(stack.length>1&&stack[stack.length-1].level>=level)stack.pop();
+          const parent=stack[stack.length-1].scheme,i=parent.blocks.length,color=PALETTE[i%PALETTE.length];
+          const child=makeScheme(label);
+          parent.blocks.push({id:uid(),x:70+(i%2)*350,y:70+Math.floor(i/2)*210,w:290,h:126,text:label,color,kind:"container",style:Object.assign({},DEFAULT_BLOCK_STYLE,{background:color}),childSchema:child});
+          stack.push({level,scheme:child});
+        }
+        return;
+      }
+      if(["p","li","blockquote","pre","figcaption","dt","dd"].includes(tag)){
+        addNote(stack[stack.length-1].scheme,node.innerText||node.textContent);return;
+      }
+      if(tag==="tr"){
+        addNote(stack[stack.length-1].scheme,Array.from(node.children).map(c=>c.textContent.trim()).filter(Boolean).join(" · "));return;
+      }
+      const meaningfulChildren=Array.from(node.children).filter(c=>!ignored.has(c.tagName));
+      if(!meaningfulChildren.length){addNote(stack[stack.length-1].scheme,node.innerText||node.textContent);return;}
+      meaningfulChildren.forEach(walk);
+    };
+    Array.from(doc.body.children).filter(el=>!["SCRIPT","STYLE","NAV","HEADER","FOOTER"].includes(el.tagName)).forEach(walk);
+    if(!root.blocks.length) addNote(root,doc.body.innerText||doc.body.textContent);
+    if(!root.blocks.length)throw new Error("В HTML не нашлось заголовков, абзацев или другого текста для блоков.");
+    return [root];
+  }
+  function updateHTMLImportStatus(){
+    try{
+      const imported=parseHTMLImport(importTextEl.value);
+      const count=imported.reduce((n,scheme)=>n+(scheme.blocks||[]).length,0);
+      importStatusEl.className="good";
+      importStatusEl.textContent="HTML распознан: схем — "+imported.length+", блоков верхнего уровня — "+count+". Можно собирать.";
+    }catch(err){
+      importStatusEl.className="error";importStatusEl.textContent=err.message;
+    }
+  }
+  function openHTMLImporter(){
+    openTextImporter(null);
+    state.jsonImportMode=false;state.htmlImportMode=true;state.textEditMode=false;state.textImportTargetId=null;
+    document.getElementById("importModeText").classList.remove("active");document.getElementById("importModeJSON").classList.remove("active");document.getElementById("importModeHTML").classList.add("active");
+    document.getElementById("importModeText").setAttribute("aria-selected","false");document.getElementById("importModeJSON").setAttribute("aria-selected","false");document.getElementById("importModeHTML").setAttribute("aria-selected","true");
+    importNameEl.style.display="none";importTextEl.value="";
+    document.getElementById("importDialogTitle").textContent="HTML → СХЕМА";
+    document.querySelector("#textImportDialog .import-subtitle").textContent="Вставь HTML-код сохранённой схемы или обычной HTML-страницы.";
+    document.querySelector(".import-help").innerHTML="HTML из Плоскости восстановит блоки, вложенность, связи, текст и оформление из текстового слоя. Для обычной HTML-страницы заголовки станут разделами, абзацы и пункты списков — заметками. Вставляй именно исходный HTML-код.";
+    ["btnInsertOpenTag","btnInsertCloseTag","btnInsertExample"].forEach(id=>document.getElementById(id).style.display="none");
+    document.getElementById("btnApplyText").textContent="СОБРАТЬ СХЕМУ";
+    textImportOverlay.classList.remove("hidden");importStatusEl.className="";importStatusEl.textContent="Вставь HTML-код в поле выше.";
+    setTimeout(()=>importTextEl.focus(),0);
+  }
   function openJSONImporter(){
     openTextImporter(null);
-    state.jsonImportMode=true;state.textEditMode=false;state.textImportTargetId=null;
-    document.getElementById("importModeText").classList.remove("active");document.getElementById("importModeJSON").classList.add("active");document.getElementById("importModeText").setAttribute("aria-selected","false");document.getElementById("importModeJSON").setAttribute("aria-selected","true");
+    state.jsonImportMode=true;state.htmlImportMode=false;state.textEditMode=false;state.textImportTargetId=null;
+    document.getElementById("importModeText").classList.remove("active");document.getElementById("importModeJSON").classList.add("active");document.getElementById("importModeHTML").classList.remove("active");document.getElementById("importModeText").setAttribute("aria-selected","false");document.getElementById("importModeJSON").setAttribute("aria-selected","true");document.getElementById("importModeHTML").setAttribute("aria-selected","false");
     importNameEl.style.display="none";importTextEl.value="";
     document.getElementById("importDialogTitle").textContent="JSON → СХЕМА";
     document.querySelector("#textImportDialog .import-subtitle").textContent="Вставь JSON-код прямо сюда. Плоскость проверит формат и создаст схему без отдельного файла и компилятора.";
@@ -1670,8 +1744,8 @@
     setTimeout(()=>importTextEl.focus(),0);
   }
   function openTextImporter(targetBlockId){
-    resetStructuredDiff();state.textEditMode=false;state.textEditScheme=null;state.jsonImportMode=false;
-    document.getElementById("importModeText").classList.add("active");document.getElementById("importModeJSON").classList.remove("active");document.getElementById("importModeText").setAttribute("aria-selected","true");document.getElementById("importModeJSON").setAttribute("aria-selected","false");
+    resetStructuredDiff();state.textEditMode=false;state.textEditScheme=null;state.jsonImportMode=false;state.htmlImportMode=false;
+    document.getElementById("importModeText").classList.add("active");document.getElementById("importModeJSON").classList.remove("active");document.getElementById("importModeHTML").classList.remove("active");document.getElementById("importModeText").setAttribute("aria-selected","true");document.getElementById("importModeJSON").setAttribute("aria-selected","false");document.getElementById("importModeHTML").setAttribute("aria-selected","false");
     document.querySelector(".import-help").innerHTML="Формат: <code>[[БЛОК:Название]]</code> начинает новый блок-раздел, <code>[[/БЛОК]]</code> закрывает его. Текст между метками становится заметками. Пустые строки разделяют заметки. Вложенные метки создают вложенные уровни.";
     state.textImportTargetId=targetBlockId||null;
     const target=targetBlockId?currentScheme().blocks.find(b=>b.id===targetBlockId):null;
@@ -1681,9 +1755,19 @@
     document.getElementById("btnApplyText").textContent=target?"СОЗДАТЬ ВЛОЖЕННЫЙ УРОВЕНЬ":"СОБРАТЬ СХЕМУ";
     textImportOverlay.classList.remove("hidden");updateImportStatus();setTimeout(()=>importTextEl.focus(),0);
   }
-  function closeTextImporter(){resetStructuredDiff();textImportOverlay.classList.add("hidden");state.textImportTargetId=null;state.textEditMode=false;state.textEditScheme=null;state.jsonImportMode=false;document.getElementById("btnInsertOpenTag").style.display="";document.getElementById("btnInsertCloseTag").style.display="";document.getElementById("btnInsertExample").style.display="";document.querySelector("#textImportDialog .import-subtitle").textContent="Вставь текст, отметь границы смысловых блоков и собери из них вложенную схему.";importNameEl.style.display="";window.dispatchEvent(new Event("ploskost:text-import-closed"));}
+  function closeTextImporter(){resetStructuredDiff();textImportOverlay.classList.add("hidden");state.textImportTargetId=null;state.textEditMode=false;state.textEditScheme=null;state.jsonImportMode=false;state.htmlImportMode=false;document.getElementById("btnInsertOpenTag").style.display="";document.getElementById("btnInsertCloseTag").style.display="";document.getElementById("btnInsertExample").style.display="";document.querySelector("#textImportDialog .import-subtitle").textContent="Вставь текст, отметь границы смысловых блоков и собери из них вложенную схему.";importNameEl.style.display="";window.dispatchEvent(new Event("ploskost:text-import-closed"));}
   function insertAtCursor(value){const a=importTextEl.selectionStart,b=importTextEl.selectionEnd;importTextEl.setRangeText(value,a,b,"end");importTextEl.focus();updateImportStatus();}
   function applyTextImport(){
+    if(state.htmlImportMode){
+      let imported;
+      try{imported=parseHTMLImport(importTextEl.value);}
+      catch(err){updateHTMLImportStatus();return;}
+      const clones=imported.map(raw=>normalizeScheme(raw));
+      let lastId=null;clones.forEach(clone=>{state.schemes.push(clone);lastId=clone.id;});
+      state.currentSchemeId=lastId;state.navPath=[];
+      state.selectedIds={block:null,connection:null};state.connectStart=null;
+      closeTextImporter();render();fitToContent();return;
+    }
     if(state.jsonImportMode){
       let imported;
       try{imported=parseJSONImport(importTextEl.value);}
@@ -2061,11 +2145,12 @@
   document.getElementById("btnTextImport").addEventListener("click",()=>openTextImporter(null));
   document.getElementById("importModeText").addEventListener("click",()=>openTextImporter(null));
   document.getElementById("importModeJSON").addEventListener("click",openJSONImporter);
+  document.getElementById("importModeHTML").addEventListener("click",openHTMLImporter);
   document.getElementById("btnStructuredText").addEventListener("click",openStructuredTextEditor);
   document.getElementById("btnCloseTextImport").addEventListener("click",closeTextImporter);
   document.getElementById("btnCancelTextImport").addEventListener("click",closeTextImporter);
   document.getElementById("btnApplyText").addEventListener("click",applyTextImport);
-  importTextEl.addEventListener("input",()=>state.jsonImportMode?updateJSONImportStatus():state.textEditMode?updateStructuredTextStatus():updateImportStatus());importNameEl.addEventListener("input",()=>state.textEditMode?updateStructuredTextStatus():updateImportStatus());
+  importTextEl.addEventListener("input",()=>state.htmlImportMode?updateHTMLImportStatus():state.jsonImportMode?updateJSONImportStatus():state.textEditMode?updateStructuredTextStatus():updateImportStatus());importNameEl.addEventListener("input",()=>state.textEditMode?updateStructuredTextStatus():updateImportStatus());
   document.getElementById("btnInsertOpenTag").addEventListener("click",()=>insertAtCursor("[[БЛОК:"+(importNameEl.value.trim()||"Новый блок")+"]]\n"));
   document.getElementById("btnInsertCloseTag").addEventListener("click",()=>insertAtCursor("\n[[/БЛОК]]\n"));
   document.getElementById("btnInsertExample").addEventListener("click",()=>{
