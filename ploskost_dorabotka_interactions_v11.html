@@ -1196,10 +1196,24 @@
     const list = state.tool === "draw" ? PEN_COLORS : PALETTE;
     const active = state.tool === "draw" ? state.penColor : state.blockColor;
     list.forEach(c=>{
-      const sw = document.createElement("button"); sw.className="swatch"+(c===active?" active":""); sw.style.background=c;
-      sw.addEventListener("click", ()=> onSwatchClick(c));
-      colorRow.appendChild(sw);
+      const wrap=document.createElement("span");
+      wrap.style.cssText="position:relative;display:inline-flex;width:22px;height:22px;align-items:center;justify-content:center";
+      const sw=document.createElement("button");sw.className="swatch"+(c===active?" active":"");sw.style.background=c;sw.title=c;
+      sw.addEventListener("click",()=>onSwatchClick(c));wrap.appendChild(sw);
+      if(state.tool!=="draw" && CUSTOM_PALETTE.includes(c)){
+        const del=document.createElement("button");del.type="button";del.textContent="×";del.title="Удалить свой цвет";
+        del.style.cssText="position:absolute;right:-5px;top:-6px;width:12px;height:12px;min-width:12px;padding:0;border:0;border-radius:50%;background:#101426;color:#fff;font:10px/12px sans-serif;z-index:2";
+        del.addEventListener("click",ev=>{ev.stopPropagation();CUSTOM_PALETTE=CUSTOM_PALETTE.filter(x=>x!==c);try{localStorage.setItem("ploskost.custom-block-palette.v1",JSON.stringify(CUSTOM_PALETTE))}catch(_){};const at=PALETTE.indexOf(c);if(at>=0)PALETTE.splice(at,1);if(state.blockColor===c)state.blockColor=PALETTE[0]||BASE_PALETTE[0];renderColorRow();render()});
+        wrap.appendChild(del);
+      }
+      colorRow.appendChild(wrap);
     });
+    if(state.tool!=="draw"){
+      const add=document.createElement("button");add.type="button";add.className="swatch";add.textContent="+";add.title="Добавить свой цвет";add.setAttribute("aria-label","Добавить свой цвет");add.style.cssText="border:1px dashed #91a0c8;background:#18213a;color:#fff;font-size:16px;line-height:12px";
+      const picker=document.createElement("input");picker.type="color";picker.value="#7657C8";picker.tabIndex=-1;picker.setAttribute("aria-label","Выбрать цвет");picker.style.cssText="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none";
+      picker.addEventListener("input",()=>{const c=picker.value.toUpperCase();if(!CUSTOM_PALETTE.includes(c)){CUSTOM_PALETTE.push(c);PALETTE.push(c);try{localStorage.setItem("ploskost.custom-block-palette.v1",JSON.stringify(CUSTOM_PALETTE))}catch(_){};state.blockColor=c;renderColorRow();render()}});
+      add.addEventListener("click",()=>picker.click());colorRow.append(add,picker);
+    }
   }
   function renderWidthRow(){
     widthRow.innerHTML = "";
