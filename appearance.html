@@ -54,9 +54,9 @@ input[type=range]{width:100%;accent-color:var(--accent)}.range-line{display:flex
 <div class="hint" style="margin-top:12px">Например, можно оставить холодный фон Frozen city, а блоки взять из Electric pulse.</div>
 </section>
 <section class="section" id="customPaletteSection">
-<div class="section-head"><div><h2>Свои цвета блоков</h2><div class="hint">Добавляй оттенки через цветовой круг. Они появятся в палитре редактора.</div></div></div>
-<div class="custom-add-row"><input id="customColorPicker" type="color" value="#7657C8" aria-label="Выбрать цвет"><button id="addCustomColor" class="primary" type="button">＋ Добавить цвет</button><span class="hint" id="customColorStatus" aria-live="polite"></span></div>
-<div id="customColorList" class="custom-color-list"></div><div class="hint">Цвета сохраняются в этом браузере. Нажми × у образца, чтобы удалить.</div>
+<div class="section-head"><div><h2>Свои цвета блоков</h2><div class="hint">Добавляй цвета для палитры редактора. Они сохраняются в этом браузере.</div></div></div>
+<div class="custom-add-row"><label for="customColorPicker">Выбрать цвет</label><input id="customColorPicker" type="color" value="#7657C8" aria-label="Выбрать цвет"><button id="addCustomColor" class="primary" type="button">Добавить в палитру</button></div>
+<div id="customColorStatus" class="hint" aria-live="polite"></div><div id="customColorList" class="custom-color-list"></div>
 </section>
 <section class="section">
 <div class="section-head"><div><h2>Типографика</h2><div class="hint">Основной шрифт редактора и текста блоков.</div></div></div>
