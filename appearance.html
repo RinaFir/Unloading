@@ -112,7 +112,8 @@ function renderThemes(){
  $('themes').addEventListener('click',e=>{const btn=e.target.closest('.theme');if(!btn)return;state.background=btn.dataset.id;state.blocks=btn.dataset.id;sync();apply()});
 }
 function sync(){$('backgroundTheme').value=state.background;$('blockTheme').value=state.blocks;$('fontFamily').value=state.font;$('fontSize').value=state.fontSize;$('cornerStyle').value=state.corners;$('blockMaxWidth').value=blockMaxWidth;$('blockWidthValue').textContent=blockMaxWidth+' px'}
-renderThemes();sync();apply();renderCustomColors();\n$('addCustomColor').addEventListener('click',()=>{const c=$('customColorPicker').value.toUpperCase();if(customColors.includes(c)){$('customColorStatus').textContent='Этот цвет уже добавлен';return}if(customColors.length>=32){$('customColorStatus').textContent='Можно сохранить до 32 цветов';return}customColors.push(c);saveCustomColors();$('customColorStatus').textContent='Цвет добавлен';});
+renderThemes();sync();apply();renderCustomColors();
+$('addCustomColor').addEventListener('click',()=>{const c=$('customColorPicker').value.toUpperCase();if(customColors.includes(c)){$('customColorStatus').textContent='Этот цвет уже добавлен';return}if(customColors.length>=32){$('customColorStatus').textContent='Можно сохранить до 32 цветов';return}customColors.push(c);saveCustomColors();$('customColorStatus').textContent='Цвет добавлен';});
 $('backgroundTheme').addEventListener('change',e=>{state.background=e.target.value;apply()});
 $('blockTheme').addEventListener('change',e=>{state.blocks=e.target.value;apply()});
 $('fontFamily').value='Fira Code';
