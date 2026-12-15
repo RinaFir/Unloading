@@ -1517,13 +1517,41 @@
     if(parsed.errors.length){importStatusEl.classList.add("error");importStatusEl.textContent="Проверь разметку: "+parsed.errors.join(" ");}
     else{importStatusEl.classList.add("good");importStatusEl.textContent="Готово к сборке: "+parsed.stats.count+" блок(ов), уровней вложенности: "+parsed.stats.depth+".";}
   }
+  function jsonValueToScheme(value,name){
+    const scheme={id:uid(),name:name||"JSON-структура",blocks:[],connections:[],strokes:[]};
+    function addValue(parent,key,item,index){
+      const label=String(key),x=70+(index%2)*350,y=70+Math.floor(index/2)*210;
+      const nested=item!==null&&typeof item==="object";
+      const color=PALETTE[index%PALETTE.length];
+      if(nested){
+        const childName=Array.isArray(item)?"Массив "+label:"Объект "+label;
+        const child={id:uid(),name:childName,blocks:[],connections:[],strokes:[]};
+        parent.blocks.push({id:uid(),x,y,w:290,h:126,text:label, color,kind:"container",style:Object.assign({},DEFAULT_BLOCK_STYLE,{background:color}),childSchema:child});
+        const entries=Array.isArray(item)?item.map((v,i)=>[i,v]):Object.entries(item);
+        entries.forEach(([childKey,childValue],i)=>addValue(child,String(childKey),childValue,i));
+      }else{
+        const valueText=typeof item==="string"?item:item===null?"null":String(item);
+        const text=label==="Значение"?valueText:label+": "+valueText;
+        const height=clamp(104+Math.ceil(text.length/58)*18,104,280);
+        parent.blocks.push({id:uid(),x,y,w:290,h:height,text,color,kind:"note",style:Object.assign({},DEFAULT_BLOCK_STYLE,{background:color})});
+      }
+    }
+    const entries=Array.isArray(value)?value.map((v,i)=>[i,v]):Object.entries(value);
+    entries.forEach(([key,item],index)=>addValue(scheme,String(key),item,index));
+    if(!entries.length){
+      const color=PALETTE[0];
+      scheme.blocks.push({id:uid(),x:70,y:70,w:290,h:104,text:Array.isArray(value)?"Пустой массив":"Пустой объект",color,kind:"note",style:Object.assign({},DEFAULT_BLOCK_STYLE,{background:color})});
+    }
+    return scheme;
+  }
   function parseJSONImport(source){
     const data=JSON.parse(source);
     let imported=[];
     if(data&&data.type==="whiteboard-workspace"&&Array.isArray(data.schemes)) imported=data.schemes;
     else if(data&&data.type==="whiteboard-scheme"&&data.scheme) imported=[data.scheme];
     else if(data&&Array.isArray(data.blocks)) imported=[data];
-    else throw new Error("Ожидается схема с массивом blocks или экспорт Плоскости (whiteboard-scheme / whiteboard-workspace).");
+    else if(data&&typeof data==="object") imported=[jsonValueToScheme(data,Array.isArray(data)?"JSON-массив":"JSON-объект")];
+    else throw new Error("Для построения схемы нужен JSON-объект или массив.");
     if(!imported.length) throw new Error("В JSON нет схем.");
     imported.forEach((scheme,index)=>{
       if(!scheme||typeof scheme!=="object"||!Array.isArray(scheme.blocks)) throw new Error("Схема №"+(index+1)+" не содержит массив blocks.");
@@ -1546,7 +1574,7 @@
     importNameEl.style.display="none";importTextEl.value="";
     document.getElementById("importDialogTitle").textContent="JSON → СХЕМА";
     document.querySelector("#textImportDialog .import-subtitle").textContent="Вставь JSON-код прямо сюда. Плоскость проверит формат и создаст схему без отдельного файла и компилятора.";
-    document.querySelector(".import-help").innerHTML="Поддерживаются JSON-файлы, экспортированные из Плоскости: одна схема (<code>whiteboard-scheme</code>), всё рабочее пространство (<code>whiteboard-workspace</code>) и обычный объект с массивом <code>blocks</code>. Вложенные схемы, связи, оформление и координаты импортируются вместе с блоками.";
+    document.querySelector(".import-help").innerHTML="Можно вставить JSON из Плоскости — сохранятся блоки, связи, вложенность и оформление. Обычный JSON-объект или массив тоже подойдёт: его поля и элементы превратятся во вложенные блоки.";
     ["btnInsertOpenTag","btnInsertCloseTag","btnInsertExample"].forEach(id=>document.getElementById(id).style.display="none");
     document.getElementById("btnApplyText").textContent="СОБРАТЬ СХЕМУ";
     textImportOverlay.classList.remove("hidden");
