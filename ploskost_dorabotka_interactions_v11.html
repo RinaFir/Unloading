@@ -541,6 +541,45 @@
   };
   state.currentSchemeId = state.schemes[0].id;
 
+  // Рабочее пространство хранится отдельно от настроек оформления.
+  const WORKSPACE_STORAGE_KEY = "ploskost.workspace.v1";
+  let workspaceSaveTimer = null;
+  function restoreWorkspace(){
+    try{
+      const raw=localStorage.getItem(WORKSPACE_STORAGE_KEY);
+      if(!raw)return;
+      const saved=JSON.parse(raw);
+      if(!saved||saved.version!==1||!Array.isArray(saved.schemes)||!saved.schemes.length)return;
+      const valid=saved.schemes.filter(s=>s&&typeof s.id==="string"&&Array.isArray(s.blocks)&&Array.isArray(s.connections));
+      if(!valid.length)return;
+      state.schemes=valid;
+      state.currentSchemeId=valid.some(s=>s.id===saved.currentSchemeId)?saved.currentSchemeId:valid[0].id;
+      state.navPath=Array.isArray(saved.navPath)?saved.navPath.filter(x=>typeof x==="string"):[];
+      state.pan=saved.pan&&Number.isFinite(saved.pan.x)&&Number.isFinite(saved.pan.y)?saved.pan:{x:0,y:0};
+      state.scale=Number.isFinite(saved.scale)?clamp(saved.scale,MIN_SCALE,MAX_SCALE):1;
+      // Не оставляем путь к вложенному уровню, которого больше нет.
+      let scheme=state.schemes.find(x=>x.id===state.currentSchemeId);
+      const safePath=[];
+      for(const id of state.navPath){
+        const parent=scheme&&scheme.blocks.find(b=>b.id===id);
+        if(!parent||!parent.childSchema)break;
+        safePath.push(id);scheme=parent.childSchema;
+      }
+      state.navPath=safePath;
+    }catch(error){console.warn("Не удалось восстановить рабочее пространство Ploskost",error);}
+  }
+  function persistWorkspaceNow(){
+    try{
+      const payload={version:1,schemes:state.schemes,currentSchemeId:state.currentSchemeId,navPath:state.navPath,pan:state.pan,scale:state.scale};
+      localStorage.setItem(WORKSPACE_STORAGE_KEY,JSON.stringify(payload));
+    }catch(error){console.warn("Не удалось сохранить рабочее пространство Ploskost",error);}
+  }
+  function scheduleWorkspaceSave(){
+    if(workspaceSaveTimer!==null)clearTimeout(workspaceSaveTimer);
+    workspaceSaveTimer=setTimeout(()=>{workspaceSaveTimer=null;persistWorkspaceNow();},180);
+  }
+  restoreWorkspace();
+
   function rootScheme(){ return state.schemes.find(s => s.id === state.currentSchemeId); }
   function currentScheme(){
     let scheme=rootScheme();
@@ -1168,6 +1207,7 @@
     updateEmptyHint();
     updateReadout();
     syncStylePanel();
+    scheduleWorkspaceSave();
   }
 
   // ---------- tools ----------
@@ -1905,6 +1945,11 @@
     zoomAt(e.clientX, e.clientY, factor);
   }, { passive:false });
   window.addEventListener("resize", positionStylePanel);
+  // Сохраняем изменения, которые не вызывают полный render (редактирование текста,
+  // перемещение/рисование на холсте), и синхронно фиксируем состояние при уходе со страницы.
+  ["input","change","pointerup","keyup"].forEach(type=>document.addEventListener(type, scheduleWorkspaceSave, true));
+  window.addEventListener("pagehide", persistWorkspaceNow);
+  window.addEventListener("beforeunload", persistWorkspaceNow);
 
   // ---------- toolbar wiring ----------
   document.querySelectorAll(".tool-btn[data-tool]").forEach(btn=>{
