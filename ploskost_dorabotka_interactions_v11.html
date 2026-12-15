@@ -273,11 +273,12 @@
   #textImportOverlay{position:fixed;inset:0;z-index:100;background:rgba(5,7,10,.76);display:flex;align-items:center;justify-content:center;padding:18px}#textImportOverlay.hidden{display:none}
   #textImportDialog{width:min(820px,100%);max-height:min(88vh,900px);display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid #454b55;border-radius:14px;padding:16px;box-shadow:0 20px 70px rgba(0,0,0,.55)}
   .import-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.import-title{font:600 13px 'Fira Code',monospace;letter-spacing:.06em;color:var(--text)}.import-subtitle{font:11px/1.5 'Fira Code',sans-serif;color:var(--text-dim);margin-top:4px}
+  .import-mode-tabs{display:flex;gap:6px;border-bottom:1px solid var(--border);padding-bottom:8px}.import-mode-tabs button{flex:1;min-width:0;border:1px solid var(--border);border-radius:7px;background:var(--panel-2);color:var(--text-dim);padding:9px 10px;font:10px "Fira Code",monospace;cursor:pointer}.import-mode-tabs button.active{background:var(--accent-dim);border-color:var(--accent);color:var(--text)}
   #importName{width:100%;height:36px;border:1px solid var(--border);border-radius:7px;background:var(--panel-2);color:var(--text);padding:7px 10px;font:12px 'Fira Code',sans-serif}
   #importText{width:100%;min-height:220px;max-height:48vh;resize:vertical;border:1px solid var(--border);border-radius:8px;background:#111318;color:#D8DAE0;padding:12px;font:12px/1.65 'Fira Code',monospace;white-space:pre-wrap;outline:none}
   #importText:focus,#importName:focus{border-color:var(--accent)}.import-tools,.import-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.import-tools button,.import-actions button{border:1px solid var(--border);border-radius:7px;background:var(--panel-2);color:var(--text);padding:8px 10px;font:10px 'Fira Code',monospace;cursor:pointer}.import-tools button:hover,.import-actions button:hover{border-color:var(--accent)}.import-actions{justify-content:space-between}
   #importStatus{font:10px/1.5 'Fira Code',sans-serif;color:var(--text-dim);min-height:18px}#importStatus.error{color:#ff9387}#importStatus.good{color:#9AC1A0}.import-help{font:10px/1.55 'Fira Code',sans-serif;color:var(--text-dim);background:var(--panel-2);border-radius:7px;padding:9px 10px}.import-help code{color:#F5D26B;font:10px 'Fira Code',monospace}#btnApplyText{background:var(--accent-dim)!important;border-color:var(--accent)!important;color:#ffd8cc!important}
-  @media(max-width:600px){#breadcrumbBar{left:72px;top:60px;max-width:calc(100vw - 82px);padding:4px 6px}#textImportOverlay{padding:8px}#textImportDialog{padding:11px;max-height:94vh;gap:9px}#importText{min-height:180px;max-height:42vh;font-size:11px}.import-tools button,.import-actions button{padding:8px;font-size:9px}#fileActions #btnTextImport{font-size:8px;padding:7px}}
+  @media(max-width:600px){#logo{display:none}#topbar{gap:5px;padding:0 6px}#tabs{flex:0 0 auto;max-width:28vw;overflow-x:auto}#fileActions{flex:1 1 auto;max-width:none;min-width:0}#fileActions .file-btn{flex:0 0 auto;white-space:nowrap}#breadcrumbBar{left:72px;top:60px;max-width:calc(100vw - 82px);padding:4px 6px}#textImportOverlay{padding:8px}#textImportDialog{padding:11px;max-height:94vh;gap:9px}#importText{min-height:180px;max-height:42vh;font-size:11px}.import-tools button,.import-actions button{padding:8px;font-size:9px}#fileActions #btnTextImport{font-size:8px;padding:7px}}
 
 
   #textDiffPanel{display:none;max-height:190px;overflow:auto;border:1px solid var(--border);border-radius:8px;background:#15181d;padding:10px;font:10px/1.5 'Fira Code',sans-serif}
@@ -315,13 +316,11 @@
 <body>
 
   <div id="topbar">
-    <div id="logo">ПЛОСКОСТЬ</div>
     <div id="tabs"></div>
     <div id="fileActions">
       <button class="file-btn" id="btnExportMenu" aria-expanded="false">Экспорт</button>
       <button class="file-btn" id="btnImport">Загрузить файл</button>
       <button class="file-btn" id="btnTextImport">Текст → схема</button>
-      <button class="file-btn" id="btnJSONImport">JSON → схема</button>
       <button class="file-btn" id="btnStructuredText">Текст ↔ структура</button>
       <button class="file-btn" id="btnTextSync">Синхронизация</button>
       <input type="file" id="fileInput" accept="application/json,.json">
@@ -455,6 +454,7 @@
   <div id="textImportOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="importDialogTitle">
     <section id="textImportDialog">
       <div class="import-head"><div><div class="import-title" id="importDialogTitle">ТЕКСТОВЫЙ РАЗБОР</div><div class="import-subtitle">Вставь текст, отметь границы смысловых блоков и собери из них вложенную схему.</div></div><button class="panel-toggle" id="btnCloseTextImport" title="Закрыть">×</button></div>
+      <div class="import-mode-tabs" role="tablist" aria-label="Источник для схемы"><button type="button" id="importModeText" class="active" role="tab" aria-selected="true">Обычный текст</button><button type="button" id="importModeJSON" role="tab" aria-selected="false">JSON-код</button></div>
       <input id="importName" type="text" value="Схема из текста" aria-label="Название схемы или раздела">
       <div class="import-tools"><button id="btnInsertOpenTag">＋ Начало блока</button><button id="btnInsertCloseTag">－ Конец блока</button><button id="btnInsertExample">Вставить пример</button></div>
       <textarea id="importText" spellcheck="false" placeholder="Вставь сюда заметку, статью или любой текст.
@@ -1570,7 +1570,9 @@
     }
   }
   function openJSONImporter(){
+    openTextImporter(null);
     state.jsonImportMode=true;state.textEditMode=false;state.textImportTargetId=null;
+    document.getElementById("importModeText").classList.remove("active");document.getElementById("importModeJSON").classList.add("active");document.getElementById("importModeText").setAttribute("aria-selected","false");document.getElementById("importModeJSON").setAttribute("aria-selected","true");
     importNameEl.style.display="none";importTextEl.value="";
     document.getElementById("importDialogTitle").textContent="JSON → СХЕМА";
     document.querySelector("#textImportDialog .import-subtitle").textContent="Вставь JSON-код прямо сюда. Плоскость проверит формат и создаст схему без отдельного файла и компилятора.";
@@ -1582,6 +1584,8 @@
     setTimeout(()=>importTextEl.focus(),0);
   }
   function openTextImporter(targetBlockId){
+    state.jsonImportMode=false;
+    document.getElementById("importModeText").classList.add("active");document.getElementById("importModeJSON").classList.remove("active");document.getElementById("importModeText").setAttribute("aria-selected","true");document.getElementById("importModeJSON").setAttribute("aria-selected","false");
     document.querySelector(".import-help").innerHTML="Формат: <code>[[БЛОК:Название]]</code> начинает новый блок-раздел, <code>[[/БЛОК]]</code> закрывает его. Текст между метками становится заметками. Пустые строки разделяют заметки. Вложенные метки создают вложенные уровни.";
     state.textImportTargetId=targetBlockId||null;
     const target=targetBlockId?currentScheme().blocks.find(b=>b.id===targetBlockId):null;
@@ -1962,7 +1966,8 @@
   });
   document.getElementById("btnImport").addEventListener("click", ()=> document.getElementById("fileInput").click());
   document.getElementById("btnTextImport").addEventListener("click",()=>openTextImporter(null));
-  document.getElementById("btnJSONImport").addEventListener("click",openJSONImporter);
+  document.getElementById("importModeText").addEventListener("click",()=>openTextImporter(null));
+  document.getElementById("importModeJSON").addEventListener("click",openJSONImporter);
   document.getElementById("btnStructuredText").addEventListener("click",openStructuredTextEditor);
   document.getElementById("btnCloseTextImport").addEventListener("click",closeTextImporter);
   document.getElementById("btnCancelTextImport").addEventListener("click",closeTextImporter);
