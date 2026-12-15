@@ -352,7 +352,7 @@
 
   <aside id="stylePanel" class="hidden" aria-label="Оформление выбранного блока">
     <div class="settings-head">
-      <span>ОФОРМЛЕНИЕ БЛОКА <small class="drag-hint">· перетащить</small></span>
+      <span>НАСТРОЙКИ БЛОКОВ <small class="drag-hint">· перетащить</small></span>
       <div class="settings-actions">
         <button class="panel-toggle" id="btnStylePanelLocate" title="Вернуть рядом с выбранным блоком">⌖</button>
         <button class="panel-toggle" id="btnStylePanel" title="Свернуть настройки">−</button>
@@ -727,10 +727,10 @@
 
   function syncStylePanel(){
     const b = selectedBlock();
-    if (!b || state.selectedIds.connection) state.stylePanelOpen = false;
-    const visible = !!b && state.stylePanelOpen && !state.selectedIds.connection;
+    if (state.selectedIds.connection) state.stylePanelOpen = false;
+    const visible = state.stylePanelOpen && !state.selectedIds.connection;
     stylePanel.classList.toggle("hidden", !visible);
-    styleHint.textContent = "Изменения применяются к выбранному блоку.";
+    styleHint.textContent = b ? "Изменения оформления применяются к выбранному блоку." : "Общая ширина применяется ко всем блокам.";
     Object.entries(styleInputs).forEach(([key,input]) => {
       input.disabled = !b;
       if (!b) return;
@@ -2008,7 +2008,6 @@
   document.getElementById("btnDuplicate").addEventListener("click", duplicateSelected);
   document.getElementById("btnDelete").addEventListener("click", deleteSelected);
   document.getElementById("btnOpenStylePanel").addEventListener("click", ()=>{
-    if (!selectedBlock()) return;
     state.stylePanelOpen = !state.stylePanelOpen;
     stylePanel.classList.remove("collapsed");
     syncStylePanel();
