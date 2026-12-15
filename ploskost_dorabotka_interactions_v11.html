@@ -324,7 +324,7 @@
       <button class="file-btn" id="btnStructuredText">Текст ↔ структура</button>
       <button class="file-btn" id="btnTextSync">Синхронизация</button>
       <input type="file" id="fileInput" accept="application/json,.json">
-          <a class="file-btn" href="./appearance.html" style="text-decoration:none">Внешний вид</a>
+          <a class="file-btn" id="btnAppearanceSettings" href="./appearance.html" style="text-decoration:none">Внешний вид</a>
     </div>
   </div>
 
@@ -1994,6 +1994,9 @@
   // Сохраняем изменения, которые не вызывают полный render (редактирование текста,
   // перемещение/рисование на холсте), и синхронно фиксируем состояние при уходе со страницы.
   ["input","change","pointerup","keyup"].forEach(type=>document.addEventListener(type, scheduleWorkspaceSave, true));
+  // Сначала синхронно фиксируем рабочее пространство перед переходом к настройкам.
+  document.getElementById("btnAppearanceSettings").addEventListener("click", persistWorkspaceNow);
+  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden") persistWorkspaceNow(); });
   window.addEventListener("pagehide", persistWorkspaceNow);
   window.addEventListener("beforeunload", persistWorkspaceNow);
 
