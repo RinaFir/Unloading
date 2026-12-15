@@ -1191,9 +1191,11 @@
       const nameSpan = document.createElement("span"); nameSpan.className="tab-name"; nameSpan.textContent = s.name;
       nameSpan.addEventListener("click", ()=> switchScheme(s.id));
       nameSpan.addEventListener("dblclick", ()=> renameScheme(s.id));
+      const renameBtn = document.createElement("button"); renameBtn.className="tab-close tab-rename"; renameBtn.textContent="✎"; renameBtn.title="Переименовать схему"; renameBtn.setAttribute("aria-label","Переименовать схему");
+      renameBtn.addEventListener("click", ev=>{ ev.stopPropagation(); renameScheme(s.id); });
       const closeBtn = document.createElement("button"); closeBtn.className="tab-close"; closeBtn.textContent="×"; closeBtn.title="Удалить схему";
       closeBtn.addEventListener("click", ev=>{ ev.stopPropagation(); deleteScheme(s.id); });
-      tab.appendChild(nameSpan); tab.appendChild(closeBtn);
+      tab.appendChild(nameSpan); tab.appendChild(renameBtn); tab.appendChild(closeBtn);
       tabsEl.appendChild(tab);
     });
     const addBtn = document.createElement("button"); addBtn.className="tab-add"; addBtn.textContent="+"; addBtn.title="Новая схема";
