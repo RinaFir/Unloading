@@ -321,6 +321,7 @@
       <button class="file-btn" id="btnExportMenu" aria-expanded="false">Экспорт</button>
       <button class="file-btn" id="btnImport">Загрузить файл</button>
       <button class="file-btn" id="btnTextImport">Текст → схема</button>
+      <button class="file-btn" id="btnJSONImport">JSON → схема</button>
       <button class="file-btn" id="btnStructuredText">Текст ↔ структура</button>
       <button class="file-btn" id="btnTextSync">Синхронизация</button>
       <input type="file" id="fileInput" accept="application/json,.json">
@@ -1516,6 +1517,42 @@
     if(parsed.errors.length){importStatusEl.classList.add("error");importStatusEl.textContent="Проверь разметку: "+parsed.errors.join(" ");}
     else{importStatusEl.classList.add("good");importStatusEl.textContent="Готово к сборке: "+parsed.stats.count+" блок(ов), уровней вложенности: "+parsed.stats.depth+".";}
   }
+  function parseJSONImport(source){
+    const data=JSON.parse(source);
+    let imported=[];
+    if(data&&data.type==="whiteboard-workspace"&&Array.isArray(data.schemes)) imported=data.schemes;
+    else if(data&&data.type==="whiteboard-scheme"&&data.scheme) imported=[data.scheme];
+    else if(data&&Array.isArray(data.blocks)) imported=[data];
+    else throw new Error("Ожидается схема с массивом blocks или экспорт Плоскости (whiteboard-scheme / whiteboard-workspace).");
+    if(!imported.length) throw new Error("В JSON нет схем.");
+    imported.forEach((scheme,index)=>{
+      if(!scheme||typeof scheme!=="object"||!Array.isArray(scheme.blocks)) throw new Error("Схема №"+(index+1)+" не содержит массив blocks.");
+    });
+    return imported;
+  }
+  function updateJSONImportStatus(){
+    try{
+      const imported=parseJSONImport(importTextEl.value);
+      const count=imported.reduce((n,s)=>n+(s.blocks||[]).length,0);
+      importStatusEl.className="good";
+      importStatusEl.textContent="JSON корректен: схем — "+imported.length+", блоков верхнего уровня — "+count+". Можно собирать.";
+    }catch(err){
+      importStatusEl.className="error";
+      importStatusEl.textContent=err instanceof SyntaxError?"JSON пока некорректен: проверь скобки, кавычки и запятые.":err.message;
+    }
+  }
+  function openJSONImporter(){
+    state.jsonImportMode=true;state.textEditMode=false;state.textImportTargetId=null;
+    importNameEl.style.display="none";importTextEl.value="";
+    document.getElementById("importDialogTitle").textContent="JSON → СХЕМА";
+    document.querySelector("#textImportDialog .import-subtitle").textContent="Вставь JSON-код прямо сюда. Плоскость проверит формат и создаст схему без отдельного файла и компилятора.";
+    document.querySelector(".import-help").innerHTML="Поддерживаются JSON-файлы, экспортированные из Плоскости: одна схема (<code>whiteboard-scheme</code>), всё рабочее пространство (<code>whiteboard-workspace</code>) и обычный объект с массивом <code>blocks</code>. Вложенные схемы, связи, оформление и координаты импортируются вместе с блоками.";
+    ["btnInsertOpenTag","btnInsertCloseTag","btnInsertExample"].forEach(id=>document.getElementById(id).style.display="none");
+    document.getElementById("btnApplyText").textContent="СОБРАТЬ СХЕМУ";
+    textImportOverlay.classList.remove("hidden");
+    importStatusEl.className="";importStatusEl.textContent="Вставь JSON-код в поле выше.";
+    setTimeout(()=>importTextEl.focus(),0);
+  }
   function openTextImporter(targetBlockId){
     document.querySelector(".import-help").innerHTML="Формат: <code>[[БЛОК:Название]]</code> начинает новый блок-раздел, <code>[[/БЛОК]]</code> закрывает его. Текст между метками становится заметками. Пустые строки разделяют заметки. Вложенные метки создают вложенные уровни.";
     state.textImportTargetId=targetBlockId||null;
@@ -1526,9 +1563,20 @@
     document.getElementById("btnApplyText").textContent=target?"СОЗДАТЬ ВЛОЖЕННЫЙ УРОВЕНЬ":"СОБРАТЬ СХЕМУ";
     textImportOverlay.classList.remove("hidden");updateImportStatus();setTimeout(()=>importTextEl.focus(),0);
   }
-  function closeTextImporter(){resetStructuredDiff();textImportOverlay.classList.add("hidden");state.textImportTargetId=null;state.textEditMode=false;state.textEditScheme=null;document.getElementById("btnInsertOpenTag").style.display="";document.getElementById("btnInsertCloseTag").style.display="";document.getElementById("btnInsertExample").style.display="";document.querySelector("#textImportDialog .import-subtitle").textContent="Вставь текст, отметь границы смысловых блоков и собери из них вложенную схему.";importNameEl.style.display="";window.dispatchEvent(new Event("ploskost:text-import-closed"));}
+  function closeTextImporter(){resetStructuredDiff();textImportOverlay.classList.add("hidden");state.textImportTargetId=null;state.textEditMode=false;state.textEditScheme=null;state.jsonImportMode=false;document.getElementById("btnInsertOpenTag").style.display="";document.getElementById("btnInsertCloseTag").style.display="";document.getElementById("btnInsertExample").style.display="";document.querySelector("#textImportDialog .import-subtitle").textContent="Вставь текст, отметь границы смысловых блоков и собери из них вложенную схему.";importNameEl.style.display="";window.dispatchEvent(new Event("ploskost:text-import-closed"));}
   function insertAtCursor(value){const a=importTextEl.selectionStart,b=importTextEl.selectionEnd;importTextEl.setRangeText(value,a,b,"end");importTextEl.focus();updateImportStatus();}
   function applyTextImport(){
+    if(state.jsonImportMode){
+      let imported;
+      try{imported=parseJSONImport(importTextEl.value);}
+      catch(err){updateJSONImportStatus();return;}
+      const clones=imported.map(raw=>normalizeScheme(raw));
+      let lastId=null;
+      clones.forEach(clone=>{state.schemes.push(clone);lastId=clone.id;});
+      state.currentSchemeId=lastId;state.navPath=[];
+      state.selectedIds={block:null,connection:null};state.connectStart=null;
+      closeTextImporter();render();fitToContent();return;
+    }
     if(state.textEditMode){applyStructuredText();return;}
     const title=importNameEl.value.trim()||"Схема из текста",parsed=parseMarkedText(importTextEl.value,title);
     if(parsed.errors.length){updateImportStatus();return;}
@@ -1886,11 +1934,12 @@
   });
   document.getElementById("btnImport").addEventListener("click", ()=> document.getElementById("fileInput").click());
   document.getElementById("btnTextImport").addEventListener("click",()=>openTextImporter(null));
+  document.getElementById("btnJSONImport").addEventListener("click",openJSONImporter);
   document.getElementById("btnStructuredText").addEventListener("click",openStructuredTextEditor);
   document.getElementById("btnCloseTextImport").addEventListener("click",closeTextImporter);
   document.getElementById("btnCancelTextImport").addEventListener("click",closeTextImporter);
   document.getElementById("btnApplyText").addEventListener("click",applyTextImport);
-  importTextEl.addEventListener("input",()=>state.textEditMode?updateStructuredTextStatus():updateImportStatus());importNameEl.addEventListener("input",()=>state.textEditMode?updateStructuredTextStatus():updateImportStatus());
+  importTextEl.addEventListener("input",()=>state.jsonImportMode?updateJSONImportStatus():state.textEditMode?updateStructuredTextStatus():updateImportStatus());importNameEl.addEventListener("input",()=>state.textEditMode?updateStructuredTextStatus():updateImportStatus());
   document.getElementById("btnInsertOpenTag").addEventListener("click",()=>insertAtCursor("[[БЛОК:"+(importNameEl.value.trim()||"Новый блок")+"]]\n"));
   document.getElementById("btnInsertCloseTag").addEventListener("click",()=>insertAtCursor("\n[[/БЛОК]]\n"));
   document.getElementById("btnInsertExample").addEventListener("click",()=>{
