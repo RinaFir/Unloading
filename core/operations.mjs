@@ -171,12 +171,13 @@ export function moveNodesToNewSchema(model, nodeIds, options = {}) {
     }
   }
 
-  const targetGraph = requireViewState(model, "graph", childSchemaId);
-  targetGraph.placements[container.id] = {
+  const sourceGraph = requireViewState(model, "graph", sourceSchemaId);
+  sourceGraph.placements[container.id] = {
     x: minX - 60, y: minY - 90,
     width: Math.max(300, maxX - minX + 120),
     height: Math.max(190, maxY - minY + 150)
   };
+  const targetGraph = requireViewState(model, "graph", childSchemaId);
   for (const item of placements) {
     const node = requireNode(model, item.id);
     node.schemaId = childSchemaId;
