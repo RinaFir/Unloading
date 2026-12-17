@@ -103,6 +103,121 @@ export function moveNodesInHierarchy(model, nodeIds, targetParentId = null) {
   return nodes;
 }
 
+export function moveNodesToNewSchema(model, nodeIds, options = {}) {
+  const ids = [...new Set(nodeIds || [])];
+  if (!ids.length) throw new Error("Выберите хотя бы один узел");
+  const selected = ids.map(id => requireNode(model, id));
+  const sourceSchemaId = selected[0].schemaId;
+  if (selected.some(node => node.schemaId !== sourceSchemaId)) {
+    throw new Error("В новую схему можно переносить узлы только с одной плоскости");
+  }
+  const sourceSchema = model.schemas.find(schema => schema.id === sourceSchemaId);
+  if (!sourceSchema) throw new Error("Исходная схема не найдена");
+
+  // A selected container carries its same-plane descendants with it.
+  const selectedSet = new Set(ids);
+  const roots = selected.filter(node => !node.parentId || !selectedSet.has(node.parentId));
+  const movedIds = new Set(roots.map(node => node.id));
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const node of model.nodes) {
+      if (node.schemaId === sourceSchemaId && node.parentId && movedIds.has(node.parentId) && !movedIds.has(node.id)) {
+        movedIds.add(node.id);
+        changed = true;
+      }
+    }
+  }
+
+  const sourceView = model.views?.graph?.schemas?.[sourceSchemaId] || { placements: {}, relationshipStyles: {} };
+  const placements = [...movedIds].map(id => {
+    const saved = sourceView.placements?.[id] || {};
+    const supplied = options.positions?.[id] || {};
+    return {
+      id,
+      x: Number.isFinite(supplied.x) ? supplied.x : (Number.isFinite(saved.x) ? saved.x : 100),
+      y: Number.isFinite(supplied.y) ? supplied.y : (Number.isFinite(saved.y) ? saved.y : 100),
+      width: Number.isFinite(supplied.width) ? supplied.width : (Number.isFinite(saved.width) ? saved.width : 220),
+      height: Number.isFinite(supplied.height) ? supplied.height : (Number.isFinite(saved.height) ? saved.height : 120)
+    };
+  });
+  const minX = Math.min(...placements.map(item => item.x));
+  const minY = Math.min(...placements.map(item => item.y));
+  const maxX = Math.max(...placements.map(item => item.x + item.width));
+  const maxY = Math.max(...placements.map(item => item.y + item.height));
+  const name = String(options.name || "Новая схема").trim() || "Новая схема";
+  const idFactory = options.idFactory;
+  const container = addNode(model, {
+    schemaId: sourceSchemaId,
+    parentId: sourceSchema.parentNodeId || null,
+    type: "container",
+    content: name
+  }, { idFactory });
+  const childSchemaId = idFactory ? idFactory("schema") : "schema_" + Date.now().toString(36);
+  if (model.schemas.some(schema => schema.id === childSchemaId)) throw new Error("Схема с таким ID уже существует");
+  model.schemas.push({ id: childSchemaId, name, parentNodeId: container.id });
+
+  for (const view of Object.values(model.views || {})) {
+    const sourceState = view.schemas?.[sourceSchemaId];
+    if (!view.schemas) view.schemas = {};
+    const targetState = view.schemas[childSchemaId] = {
+      placements: {}, relationshipStyles: {}, strokes: []
+    };
+    if (!sourceState) continue;
+    for (const item of placements) {
+      const placement = sourceState.placements?.[item.id];
+      if (placement) targetState.placements[item.id] = clone(placement);
+      if (sourceState.placements) delete sourceState.placements[item.id];
+    }
+  }
+
+  const targetGraph = requireViewState(model, "graph", childSchemaId);
+  targetGraph.placements[container.id] = {
+    x: minX - 60, y: minY - 90,
+    width: Math.max(300, maxX - minX + 120),
+    height: Math.max(190, maxY - minY + 150)
+  };
+  for (const item of placements) {
+    const node = requireNode(model, item.id);
+    node.schemaId = childSchemaId;
+    if (!node.parentId || !movedIds.has(node.parentId)) node.parentId = container.id;
+    node.updatedAt = now();
+    const placement = targetGraph.placements[item.id] || {};
+    targetGraph.placements[item.id] = {
+      ...placement,
+      x: item.x - minX + 70,
+      y: item.y - minY + 110,
+      width: item.width,
+      height: item.height
+    };
+  }
+
+  // Relationships wholly inside the moved group follow it. Cross-boundary
+  // relationships stay in the source schema, where both endpoints remain visible.
+  for (const relation of model.relationships) {
+    if (relation.schemaId !== sourceSchemaId) continue;
+    if (movedIds.has(relation.fromId) && movedIds.has(relation.toId)) {
+      relation.schemaId = childSchemaId;
+      relation.updatedAt = now();
+      for (const view of Object.values(model.views || {})) {
+        const sourceState = view.schemas?.[sourceSchemaId];
+        const targetState = view.schemas?.[childSchemaId];
+        const style = sourceState?.relationshipStyles?.[relation.id];
+        if (style) {
+          targetState.relationshipStyles[relation.id] = clone(style);
+          delete sourceState.relationshipStyles[relation.id];
+        }
+      }
+    }
+  }
+
+  return {
+    container,
+    schema: model.schemas.find(schema => schema.id === childSchemaId),
+    movedNodeIds: [...movedIds]
+  };
+}
+
 export function moveNodesOnCanvas(model, schemaId, placements, options = {}) {
   if (!Array.isArray(placements)) throw new TypeError("Ожидается массив новых позиций");
   const state = requireViewState(model, options.viewId || "graph", schemaId);
