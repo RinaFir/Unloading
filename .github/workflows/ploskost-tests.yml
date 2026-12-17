@@ -1,0 +1,35 @@
+name: Проверки Ploskost
+
+on:
+  push:
+    branches:
+      - "port/**"
+      - main
+    paths:
+      - "core/**"
+      - "*.mjs"
+      - ".github/workflows/ploskost-tests.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "core/**"
+      - "*.mjs"
+      - ".github/workflows/ploskost-tests.yml"
+
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Проверка синтаксиса
+        run: |
+          node --check core/model.mjs
+          node --check core/operations.mjs
+          node --check core/navigation.mjs
+          node --check editor_v12.mjs
+      - name: Модульные тесты
+        run: node --test core/*.test.mjs ./*.test.mjs

@@ -311,27 +311,61 @@ export function projectTree(model, schemaId = model?.schemas?.[0]?.id) {
   return (byParent.get(schema.parentNodeId || "") || []).map(build);
 }
 
+export function getBranchLineage(model, branchId) {
+  const byId = new Map(model.branches.map(branch => [branch.id, branch]));
+  if (!byId.has(branchId)) throw new Error("Ветвь не найдена: " + branchId);
+  const lineage = [];
+  const seen = new Set();
+  let current = byId.get(branchId);
+  while (current) {
+    if (seen.has(current.id)) throw new Error("Обнаружен цикл наследования ветвей: " + current.id);
+    seen.add(current.id);
+    lineage.push(current.id);
+    current = current.baseBranchId ? byId.get(current.baseBranchId) : null;
+  }
+  return lineage;
+}
+
+function schemaIsWithin(model, candidateSchemaId, rootSchemaId) {
+  const schemas = new Map(model.schemas.map(schema => [schema.id, schema]));
+  const nodes = new Map(model.nodes.map(node => [node.id, node]));
+  const seen = new Set();
+  let current = schemas.get(candidateSchemaId);
+  while (current) {
+    if (current.id === rootSchemaId) return true;
+    if (seen.has(current.id) || !current.parentNodeId) return false;
+    seen.add(current.id);
+    const parentNode = nodes.get(current.parentNodeId);
+    current = parentNode ? schemas.get(parentNode.schemaId) : null;
+  }
+  return false;
+}
+
 export function projectBranch(model, branchId, schemaId = model?.schemas?.[0]?.id) {
-  if (!model.branches.some(branch => branch.id === branchId)) throw new Error("Ветвь не найдена: " + branchId);
-  const visibleNodes = model.nodes.filter(node => node.schemaId === schemaId && (!node.branchIds?.length || node.branchIds.includes(branchId)));
+  const lineage = new Set(getBranchLineage(model, branchId));
+  const visibleNodes = model.nodes.filter(node => schemaIsWithin(model, node.schemaId, schemaId) && (!node.branchIds?.length || node.branchIds.some(id => lineage.has(id))));
   const visibleIds = new Set(visibleNodes.map(node => node.id));
   return {
     branchId,
     nodes: visibleNodes.map(clone),
-    relationships: model.relationships.filter(relation => relation.schemaId === schemaId && visibleIds.has(relation.fromId) && visibleIds.has(relation.toId)).map(clone)
+    relationships: model.relationships.filter(relation => schemaIsWithin(model, relation.schemaId, schemaId) && visibleIds.has(relation.fromId) && visibleIds.has(relation.toId)).map(clone)
   };
 }
 
-export function projectLayers(model, visibleLayerIds = [], schemaId = model?.schemas?.[0]?.id) {
+export function projectLayers(model, visibleLayerIds = null, schemaId = model?.schemas?.[0]?.id) {
+  const selected = visibleLayerIds == null
+    ? model.layers.filter(layer => layer.visible !== false).map(layer => layer.id)
+    : visibleLayerIds;
+  if (!Array.isArray(selected)) throw new TypeError("Список активных слоёв должен быть массивом");
   const known = new Set(model.layers.map(layer => layer.id));
-  for (const id of visibleLayerIds) if (!known.has(id)) throw new Error("Слой не найден: " + id);
-  const active = new Set(visibleLayerIds);
-  const visibleNodes = model.nodes.filter(node => node.schemaId === schemaId && (!node.layerIds?.length || node.layerIds.some(id => active.has(id))));
+  for (const id of selected) if (!known.has(id)) throw new Error("Слой не найден: " + id);
+  const active = new Set(selected);
+  const visibleNodes = model.nodes.filter(node => schemaIsWithin(model, node.schemaId, schemaId) && (!node.layerIds?.length || node.layerIds.some(id => active.has(id))));
   const visibleIds = new Set(visibleNodes.map(node => node.id));
   return {
     visibleLayerIds: [...active],
     nodes: visibleNodes.map(clone),
-    relationships: model.relationships.filter(relation => relation.schemaId === schemaId && visibleIds.has(relation.fromId) && visibleIds.has(relation.toId)).map(clone)
+    relationships: model.relationships.filter(relation => schemaIsWithin(model, relation.schemaId, schemaId) && visibleIds.has(relation.fromId) && visibleIds.has(relation.toId)).map(clone)
   };
 }
 
@@ -371,6 +405,16 @@ export function validateModel(model) {
   branches.forEach((branch, index) => {
     if (branch.baseBranchId && !branchById.has(branch.baseBranchId)) fail("branches[" + index + "].baseBranchId", "Базовая ветвь не найдена");
     if (branch.baseBranchId === branch.id) fail("branches[" + index + "].baseBranchId", "Ветвь не может наследовать саму себя");
+    const seen = new Set([branch.id]);
+    let parentId = branch.baseBranchId;
+    while (parentId && branchById.has(parentId)) {
+      if (seen.has(parentId)) {
+        fail("branches[" + index + "].baseBranchId", "Обнаружен цикл наследования ветвей");
+        break;
+      }
+      seen.add(parentId);
+      parentId = branchById.get(parentId).baseBranchId;
+    }
   });
   const layerById = new Map();
   layers.forEach((layer, index) => {
@@ -409,6 +453,18 @@ export function validateModel(model) {
       fail("nodes[" + index + "].parentId", "Родитель находится вне допустимой схемы");
     }
   });
+  const schemaIsWithin = (candidateSchemaId, rootSchemaId) => {
+    let current = schemaById.get(candidateSchemaId);
+    const seen = new Set();
+    while (current) {
+      if (current.id === rootSchemaId) return true;
+      if (seen.has(current.id) || !current.parentNodeId) return false;
+      seen.add(current.id);
+      const parentNode = nodeById.get(current.parentNodeId);
+      current = parentNode ? schemaById.get(parentNode.schemaId) : null;
+    }
+    return false;
+  };
   relationships.forEach((relation, index) => {
     const path = "relationships[" + index + "]";
     if (!isObject(relation)) return fail(path, "Связь должна быть объектом");
@@ -417,7 +473,9 @@ export function validateModel(model) {
     const from = nodeById.get(relation.fromId), to = nodeById.get(relation.toId);
     if (!from) fail(path + ".fromId", "Начальный узел не найден");
     if (!to) fail(path + ".toId", "Конечный узел не найден");
-    if (from && to && (from.schemaId !== relation.schemaId || to.schemaId !== relation.schemaId)) fail(path, "Оба узла связи должны принадлежать её схеме");
+    if (from && to && (!schemaIsWithin(from.schemaId, relation.schemaId) || !schemaIsWithin(to.schemaId, relation.schemaId))) {
+      fail(path, "Оба узла связи должны находиться внутри области её схемы");
+    }
     if (from && to && from.id === to.id) fail(path, "Самосвязь пока не поддерживается");
     if (!cleanText(relation.type)) fail(path + ".type", "Тип связи не может быть пустым");
     if (!["directed", "bidirectional", "undirected"].includes(relation.direction)) fail(path + ".direction", "Неизвестное направление связи");
