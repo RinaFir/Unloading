@@ -987,7 +987,7 @@
       state.stylePanelOpen = false;
       stage="переключение инструмента";
       state.tool = "select"; document.body.classList.remove("connect-mode"); updateToolButtons(); updateCursor(); updateColorPanelMode();
-      state.selectedIds.block = block.id;
+      state.selectedIds.block = block.id; state.multiSelectedIds=[block.id];
       stage="отрисовка блока";
       render();
       requestAnimationFrame(()=>{
@@ -1002,7 +1002,7 @@
     const s = currentScheme();
     s.blocks = s.blocks.filter(b=>b.id!==id);
     s.connections = s.connections.filter(c=>c.fromId!==id && c.toId!==id);
-    if (state.selectedIds.block === id) state.selectedIds.block = null;
+    if (state.selectedIds.block === id) { state.selectedIds.block = null; state.multiSelectedIds=(state.multiSelectedIds||[]).filter(item=>item!==id); }
     render();
   }
   function duplicateBlock(id){
@@ -1011,7 +1011,7 @@
     if (!b) return;
     const copy = Object.assign({}, b, { id: uid(), x: b.x+26, y: b.y+26, childSchema: b.childSchema ? normalizeScheme(b.childSchema) : null });
     s.blocks.push(copy);
-    state.selectedIds.block = copy.id;
+    state.selectedIds.block = copy.id; state.multiSelectedIds=[copy.id];
     render();
   }
   function deleteSelected(){
@@ -1259,13 +1259,13 @@
   function addScheme(){
     const s = makeScheme("Схема " + (state.schemes.length+1));
     state.schemes.push(s); state.currentSchemeId = s.id; state.navPath=[];
-    state.selectedIds = { block:null, connection:null }; state.connectStart=null;
+    state.selectedIds = { block:null, connection:null }; state.multiSelectedIds=[]; state.connectStart=null;
     render();
   }
   function switchScheme(id){
     if (id===state.currentSchemeId) return;
     state.currentSchemeId = id; state.navPath=[];
-    state.selectedIds = { block:null, connection:null }; state.connectStart=null;
+    state.selectedIds = { block:null, connection:null }; state.multiSelectedIds=[]; state.connectStart=null;
     render();
   }
   function deleteScheme(id){
@@ -1274,7 +1274,7 @@
     state.schemes = state.schemes.filter(s=>s.id!==id);
     if (state.currentSchemeId===id) state.currentSchemeId = state.schemes[0].id;
     state.navPath=[];
-    state.selectedIds = { block:null, connection:null }; state.connectStart=null;
+    state.selectedIds = { block:null, connection:null }; state.multiSelectedIds=[]; state.connectStart=null;
     render();
   }
   function renameScheme(id){
@@ -1887,7 +1887,7 @@
           lastId = clone.id;
         });
         state.currentSchemeId = lastId;
-        state.selectedIds = { block:null, connection:null }; state.connectStart=null;
+        state.selectedIds = { block:null, connection:null }; state.multiSelectedIds=[]; state.connectStart=null;
         render();
       }catch(err){
         alert("Не удалось загрузить файл: " + err.message);
