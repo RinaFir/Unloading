@@ -285,7 +285,11 @@ export function createStandaloneHtml(model) {
     const maxX = Math.max(640, ...local.map(item => item.x + item.width));
     const maxY = Math.max(180, ...local.map(item => item.y + item.height));
     const panelWidth = Math.max(760, maxX - minX + 120);
-    const panelHeight = Math.max(260, maxY - minY + 150);
+    // Keep a deliberate buffer below the lowest card so the next schema heading
+    // cannot visually collide with a tall card or its footer.
+    const nodeTopOffset = 92;
+    const panelBottomPadding = 96;
+    const panelHeight = Math.max(260, nodeTopOffset + maxY - minY + panelBottomPadding);
     const panel = {
       schema,
       x: 40,
@@ -306,7 +310,7 @@ export function createStandaloneHtml(model) {
       });
     }
     rectsBySchema.set(schema.id, local.map(item => positions.get(item.node.id)));
-    panelTop += panelHeight + 32;
+    panelTop += panelHeight + 48;
   }
 
   const canvasWidth = maxPanelWidth + 80;
