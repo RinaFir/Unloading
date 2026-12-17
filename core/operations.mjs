@@ -116,12 +116,35 @@ export function moveNodesOnCanvas(model, schemaId, placements, options = {}) {
   return placements.map(item => state.placements[item.id]);
 }
 
+function schemaAncestors(model, schemaId) {
+  const schemas = new Map(model.schemas.map(schema => [schema.id, schema]));
+  const nodes = new Map(model.nodes.map(node => [node.id, node]));
+  const result = [];
+  const seen = new Set();
+  let current = schemas.get(schemaId);
+  while (current) {
+    if (seen.has(current.id)) throw new Error("Обнаружен цикл во вложенности схем");
+    seen.add(current.id);
+    result.push(current.id);
+    if (!current.parentNodeId) break;
+    const parentNode = nodes.get(current.parentNodeId);
+    current = parentNode ? schemas.get(parentNode.schemaId) : null;
+  }
+  return result;
+}
+
+function commonSchemaForNodes(model, nodes) {
+  const ancestorLists = nodes.map(node => schemaAncestors(model, node.schemaId));
+  const common = ancestorLists[0].find(schemaId => ancestorLists.every(list => list.includes(schemaId)));
+  if (!common) throw new Error("Нельзя связать объекты из независимых корневых областей");
+  return common;
+}
+
 export function connectNodes(model, nodeIds, input = {}, options = {}) {
   const ids = [...new Set(nodeIds || [])];
   if (ids.length < 2) throw new Error("Для создания связи выделите минимум два узла");
   const nodes = ids.map(id => requireNode(model, id));
-  const schemaId = nodes[0].schemaId;
-  if (nodes.some(node => node.schemaId !== schemaId)) throw new Error("Связи между разными схемами пока не поддерживаются");
+  const schemaId = commonSchemaForNodes(model, nodes);
   const type = String(input.type || "related").trim();
   if (!type) throw new Error("Тип связи не может быть пустым");
   const direction = ["directed", "bidirectional", "undirected"].includes(input.direction) ? input.direction : "directed";

@@ -134,6 +134,22 @@ function hasFilters(filters) {
   return Object.entries(filters).some(([key, value]) => key === "query" ? !!value : value.length > 0);
 }
 
+function expandBranchSelection(model, selectedIds) {
+  const byId = new Map((model.branches || []).map(branch => [branch.id, branch]));
+  const expanded = new Set();
+  for (const selectedId of selectedIds) {
+    let current = byId.get(selectedId);
+    const path = new Set();
+    while (current) {
+      if (path.has(current.id)) throw new Error("Обнаружен цикл наследования ветвей: " + current.id);
+      path.add(current.id);
+      expanded.add(current.id);
+      current = current.baseBranchId ? byId.get(current.baseBranchId) : null;
+    }
+  }
+  return [...expanded];
+}
+
 function nodeMatches(node, filters, query) {
   if (filters.layerIds.length && node.layerIds?.length && !node.layerIds.some(id => filters.layerIds.includes(id))) return false;
   if (filters.branchIds.length && node.branchIds?.length && !node.branchIds.some(id => filters.branchIds.includes(id))) return false;
@@ -176,6 +192,10 @@ export function buildNavigationProjection(model, options = {}) {
   const schemaId = options.schemaId || model.schemas[0]?.id;
   if (!model.schemas.some(schema => schema.id === schemaId)) throw new Error("Схема не найдена: " + schemaId);
   const filters = normalizeFilters(options.filters);
+  const projectionFilters = {
+    ...filters,
+    branchIds: expandBranchSelection(model, filters.branchIds)
+  };
   const query = filters.query.toLocaleLowerCase();
   const maps = schemaMaps(model);
   const scopeNodes = model.nodes.filter(node => schemaBelongsTo(model, node.schemaId, schemaId, maps));
@@ -185,7 +205,7 @@ export function buildNavigationProjection(model, options = {}) {
   const focusNodeId = options.focusNodeId || null;
   if (focusNodeId && !scopeIds.has(focusNodeId)) throw new Error("Фокусный узел вне текущей области: " + focusNodeId);
 
-  const matchedIds = new Set(scopeNodes.filter(node => nodeMatches(node, filters, query)).map(node => node.id));
+  const matchedIds = new Set(scopeNodes.filter(node => nodeMatches(node, projectionFilters, query)).map(node => node.id));
   if (focusNodeId) matchedIds.add(focusNodeId);
   const filtering = hasFilters(filters) || !!focusNodeId;
   const candidateIds = new Set();
