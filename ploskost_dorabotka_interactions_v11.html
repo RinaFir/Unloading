@@ -149,6 +149,7 @@
   /* ---------- blocks ---------- */
   .block{position:absolute;width:max-content;max-width:var(--ploskost-block-max-width,320px);height:auto;min-width:0;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:visible;}
   .block.is-selected{outline:2px solid var(--accent);outline-offset:2px;}
+  .selection-marquee{position:absolute;z-index:30;border:1px solid var(--accent);background:rgba(96,164,161,.18);pointer-events:none;}
   .block.is-pending{outline:2px dashed var(--accent);outline-offset:2px;}
   .block-handle{height:24px;min-height:24px;flex:none;cursor:grab;display:flex;align-items:center;justify-content:center;border-radius:8px 8px 0 0;background:rgba(0,0,0,.10);touch-action:none;user-select:none;-webkit-user-select:none;}
   .block-handle:active{cursor:grabbing;}
@@ -342,6 +343,7 @@
     <div class="tool-sep"></div>
     <button class="tool-btn" id="btnDuplicate" title="Дублировать (Ctrl+D)">⧉</button>
     <button class="tool-btn" id="btnDelete" title="Удалить (Del)">✕</button>
+    <button class="tool-btn" id="btnMoveSelectionToNewSchema" title="Перенести выделенные блоки во вложенную схему">⇲</button>
     <button class="tool-btn" id="btnOpenStylePanel" title="Оформление выбранного блока" aria-label="Оформление выбранного блока">⚙</button>
     <div class="tool-sep"></div>
     <div class="tool-label" id="colorLabel">Цвет</div>
@@ -539,6 +541,7 @@
     textImportTargetId: null,
     tool: "add",
     selectedIds: { block: null, connection: null },
+    multiSelectedIds: [],
     connectStart: null,
     stylePanelManual: false,
     stylePanelOpen: false,
@@ -827,13 +830,15 @@
   }
 
   // ---------- selection helpers (lightweight, no full rerender) ----------
-  function setSelectedBlock(id){
-    if (state.selectedIds.block !== id) { state.stylePanelManual = false; stylePanel.classList.remove("manual-position"); }
-    state.selectedIds.block = id;
-    document.querySelectorAll(".block.is-selected").forEach(el => el.classList.remove("is-selected"));
-    if (id){ const el = document.getElementById("block-"+id); if (el) el.classList.add("is-selected"); }
-    syncStylePanel();
+  function setSelectedBlocks(ids){
+    const unique=[...new Set((ids||[]).filter(id=>currentScheme().blocks.some(block=>block.id===id)))];
+    const previous=state.selectedIds.block;state.multiSelectedIds=unique;state.selectedIds.block=unique[0]||null;
+    if(previous!==state.selectedIds.block){state.stylePanelManual=false;stylePanel.classList.remove("manual-position");}
+    document.querySelectorAll(".block.is-selected").forEach(el=>el.classList.remove("is-selected"));
+    unique.forEach(id=>{const el=document.getElementById("block-"+id);if(el)el.classList.add("is-selected");});syncStylePanel();
   }
+  function setSelectedBlock(id){setSelectedBlocks(id?[id]:[]);}
+  function toggleSelectedBlock(id){const next=new Set(state.multiSelectedIds||[]);if(next.has(id))next.delete(id);else next.add(id);setSelectedBlocks([...next]);}
   function setSelectedConnection(id){
     state.selectedIds.connection = id;
     if (id) setSelectedBlock(null);
@@ -847,19 +852,12 @@
 
   // ---------- block drag / resize ----------
   function startBlockDrag(e, block){
-    if (e.button !== undefined && e.button !== 0) return;
-    e.preventDefault();
-    setSelectedBlock(block.id); setSelectedConnection(null);
-    const startX = e.clientX, startY = e.clientY;
-    const origX = block.x, origY = block.y;
-    function move(ev){
-      const dx = (ev.clientX-startX)/state.scale, dy=(ev.clientY-startY)/state.scale;
-      block.x = origX+dx; block.y = origY+dy;
-      const el = document.getElementById("block-"+block.id);
-      if (el){ el.style.left = block.x+"px"; el.style.top = block.y+"px"; }
-      renderConnections();
-      positionStylePanel();
-    }
+    if(e.button!==undefined&&e.button!==0)return;e.preventDefault();
+    if(!(state.multiSelectedIds||[]).includes(block.id))setSelectedBlock(block.id);
+    setSelectedConnection(null);
+    const group=(state.multiSelectedIds||[block.id]).map(id=>currentScheme().blocks.find(item=>item.id===id)).filter(Boolean);
+    const origins=group.map(item=>({block:item,x:item.x,y:item.y})),startX=e.clientX,startY=e.clientY;
+    function move(ev){const dx=(ev.clientX-startX)/state.scale,dy=(ev.clientY-startY)/state.scale;origins.forEach(({block:item,x,y})=>{item.x=x+dx;item.y=y+dy;const el=document.getElementById("block-"+item.id);if(el){el.style.left=item.x+"px";el.style.top=item.y+"px";}});renderConnections();positionStylePanel();}
     function up(){
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
@@ -1025,7 +1023,7 @@
   // ---------- building block DOM ----------
   function buildBlockEl(block){
     const el = document.createElement("div");
-    el.className = "block" + (state.selectedIds.block===block.id ? " is-selected":"") + (state.connectStart===block.id ? " is-pending":"");
+    el.className = "block" + ((state.multiSelectedIds||[state.selectedIds.block]).includes(block.id) ? " is-selected":"") + (state.connectStart===block.id ? " is-pending":"");
     el.id = "block-"+block.id;
     el.style.left = block.x+"px"; el.style.top = block.y+"px";
     el.style.background = block.color;
@@ -1087,9 +1085,8 @@
       if (state.tool==="connect") { ev.stopPropagation(); onBlockClickForConnect(block); }
     });
     el.addEventListener("pointerdown", ev=>{
-      ev.stopPropagation();
-      if (state.tool==="connect") return;
-      if (state.tool==="select"){ setSelectedBlock(block.id); setSelectedConnection(null); }
+      ev.stopPropagation();if(state.tool==="connect")return;
+      if(state.tool==="select"){if(ev.ctrlKey||ev.metaKey||ev.shiftKey)toggleSelectedBlock(block.id);else if(!(state.multiSelectedIds||[]).includes(block.id))setSelectedBlock(block.id);setSelectedConnection(null);}
     });
 
     return el;
@@ -2043,16 +2040,31 @@
   }
 
   // ---------- viewport pointer handling ----------
+  function startMarqueeSelection(e){
+    const additive=e.ctrlKey||e.metaKey||e.shiftKey,initial=new Set(additive?(state.multiSelectedIds||[]):[]);
+    const startX=e.clientX,startY=e.clientY,vr=viewport.getBoundingClientRect(),box=document.createElement("div");
+    box.className="selection-marquee";viewport.appendChild(box);let lastX=startX,lastY=startY,moved=false;
+    function move(ev){lastX=ev.clientX;lastY=ev.clientY;if(Math.abs(lastX-startX)+Math.abs(lastY-startY)>4)moved=true;if(!moved)return;box.style.left=(Math.min(startX,lastX)-vr.left)+"px";box.style.top=(Math.min(startY,lastY)-vr.top)+"px";box.style.width=Math.abs(lastX-startX)+"px";box.style.height=Math.abs(lastY-startY)+"px";}
+    function finish(){window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",finish);window.removeEventListener("pointercancel",finish);if(moved){const l=Math.min(startX,lastX),r=Math.max(startX,lastX),t=Math.min(startY,lastY),bt=Math.max(startY,lastY);const hits=[...blocksLayer.querySelectorAll(".block")].filter(el=>{const q=el.getBoundingClientRect();return q.right>=l&&q.left<=r&&q.bottom>=t&&q.top<=bt;}).map(el=>el.id.slice(6));setSelectedBlocks([...new Set([...initial,...hits])]);}else if(!additive){setSelectedBlock(null);setSelectedConnection(null);}box.remove();scheduleWorkspaceSave();}
+    window.addEventListener("pointermove",move);window.addEventListener("pointerup",finish);window.addEventListener("pointercancel",finish);
+  }
+  function moveSelectionToNewSchema(){
+    const ids=[...(state.multiSelectedIds||[])];if(!ids.length)return;const scheme=currentScheme(),chosen=scheme.blocks.filter(block=>ids.includes(block.id));if(!chosen.length)return;
+    const name=prompt("Название новой вложенной схемы","Выделенная часть");if(!name||!name.trim())return;
+    const minX=Math.min(...chosen.map(b=>b.x)),minY=Math.min(...chosen.map(b=>b.y)),maxX=Math.max(...chosen.map(b=>b.x+(b.w||180))),maxY=Math.max(...chosen.map(b=>b.y+(b.h||80)));
+    const moved=new Set(chosen.map(b=>b.id)),child=makeScheme(name.trim());child.blocks=chosen;chosen.forEach(b=>{b.x-=minX-40;b.y-=minY-50;});
+    child.connections=scheme.connections.filter(c=>moved.has(c.fromId)&&moved.has(c.toId));
+    const color=chosen[0].color||PALETTE[0],container={id:uid(),x:minX-55,y:minY-75,w:Math.max(260,maxX-minX+110),h:Math.max(150,maxY-minY+100),text:name.trim(),color,style:Object.assign({},DEFAULT_BLOCK_STYLE,{background:color}),childSchema:child};
+    scheme.connections=scheme.connections.filter(c=>{const from=moved.has(c.fromId),to=moved.has(c.toId);if(from&&to)return false;if(from)c.fromId=container.id;if(to)c.toId=container.id;return true;});
+    scheme.blocks=scheme.blocks.filter(b=>!moved.has(b.id));scheme.blocks.push(container);
+    state.selectedIds={block:container.id,connection:null};state.multiSelectedIds=[container.id];state.connectStart=null;render();scheduleWorkspaceSave();
+  }
+  document.getElementById("btnMoveSelectionToNewSchema").addEventListener("click",moveSelectionToNewSchema);
   viewport.addEventListener("pointerdown", e=>{
-    if (e.button===1){ e.preventDefault(); startPan(e); return; }
-    if (e.button!==0) return;
-    const interactive = e.target.closest && e.target.closest("button,input,textarea,select,a,[contenteditable='true'],.block");
-    if (interactive) return;
-
-    if (state.tool==="draw"){ startDraw(e); return; }
-    if (state.tool==="add"){ addBlockAt(screenToWorld(e.clientX, e.clientY)); return; }
-    if (state.tool==="connect"){ state.connectStart=null; updateConnectHighlight(); return; }
-    if (state.tool==="select"){ setSelectedBlock(null); setSelectedConnection(null); startPan(e); return; }
+    if(e.button===1){e.preventDefault();startPan(e);return;}if(e.button!==0)return;
+    const interactive=e.target.closest&&e.target.closest("button,input,textarea,select,a,[contenteditable='true'],.block");if(interactive)return;
+    if(state.tool==="draw"){startDraw(e);return;}if(state.tool==="add"){addBlockAt(screenToWorld(e.clientX,e.clientY));return;}if(state.tool==="connect"){state.connectStart=null;updateConnectHighlight();return;}
+    if(state.tool==="select"){e.preventDefault();setSelectedConnection(null);startMarqueeSelection(e);return;}
   });
   document.getElementById("btnCreateFirstBlock").addEventListener("click", ()=>{
     const r = viewport.getBoundingClientRect();
