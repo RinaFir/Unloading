@@ -335,7 +335,8 @@
     <div class="tool-head">
       <button class="panel-toggle" id="btnToolPanel" title="Свернуть панель" aria-label="Свернуть панель">−</button>
     </div>
-    <button class="tool-btn" data-tool="select" title="Выделение / перемещение (V)">↖</button>
+    <button class="tool-btn" data-tool="pan" title="Перемещение холста: зажми и тяни (H)" aria-label="Перемещение холста">✋</button>
+    <button class="tool-btn" data-tool="select" title="Рамочное выделение блоков: обведи область (V)" aria-label="Рамочное выделение блоков">▱</button>
     <button class="tool-btn" data-tool="add" title="Новый блок (B)">▭</button>
     <button class="tool-btn" data-tool="connect" title="Связь / стрелка (C)">↗</button>
     <button class="tool-btn" data-tool="draw" title="Рисование (P)">✎</button>
@@ -822,11 +823,11 @@
   }
 
   function startPan(e){
-    const startX = e.clientX, startY = e.clientY;
-    const orig = { x: state.pan.x, y: state.pan.y };
-    function move(ev){ state.pan.x = orig.x + (ev.clientX-startX); state.pan.y = orig.y + (ev.clientY-startY); applyTransform(); updateReadout(); positionStylePanel(); }
-    function up(){ window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); }
-    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+    const startX=e.clientX,startY=e.clientY,orig={x:state.pan.x,y:state.pan.y};
+    viewport.style.cursor="grabbing";
+    function move(ev){state.pan.x=orig.x+(ev.clientX-startX);state.pan.y=orig.y+(ev.clientY-startY);applyTransform();updateReadout();positionStylePanel();}
+    function up(){window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",up);window.removeEventListener("pointercancel",up);updateCursor();}
+    window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up);
   }
 
   // ---------- selection helpers (lightweight, no full rerender) ----------
@@ -1225,7 +1226,7 @@
     document.querySelectorAll(".tool-btn[data-tool]").forEach(b=> b.classList.toggle("active", b.dataset.tool===state.tool));
   }
   function updateCursor(){
-    viewport.style.cursor = state.tool==="draw" ? "crosshair" : state.tool==="add" ? "copy" : state.tool==="eraser" ? "cell" : state.tool==="connect" ? "crosshair" : "default";
+    viewport.style.cursor = state.tool==="pan" ? "grab" : state.tool==="draw" ? "crosshair" : state.tool==="add" ? "copy" : state.tool==="eraser" ? "cell" : state.tool==="connect" ? "crosshair" : "default";
   }
   function updateEmptyHint(){
     emptyHint.classList.toggle("hidden", currentScheme().blocks.length>0);
@@ -2063,6 +2064,7 @@
   viewport.addEventListener("pointerdown", e=>{
     if(e.button===1){e.preventDefault();startPan(e);return;}if(e.button!==0)return;
     const interactive=e.target.closest&&e.target.closest("button,input,textarea,select,a,[contenteditable='true'],.block");if(interactive)return;
+    if(state.tool==="pan"){e.preventDefault();startPan(e);return;}
     if(state.tool==="draw"){startDraw(e);return;}if(state.tool==="add"){addBlockAt(screenToWorld(e.clientX,e.clientY));return;}if(state.tool==="connect"){state.connectStart=null;updateConnectHighlight();return;}
     if(state.tool==="select"){e.preventDefault();setSelectedConnection(null);startMarqueeSelection(e);return;}
   });
