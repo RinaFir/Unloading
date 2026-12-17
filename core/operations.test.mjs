@@ -5,7 +5,7 @@ import {
 } from "./model.mjs";
 import {
   archiveNodes, connectNodes, createNodes, createOperationHistory, deleteNodes,
-  moveNodesInHierarchy, moveNodesOnCanvas, updateNodes, updateRelationship
+  moveNodesInHierarchy, moveNodesOnCanvas, moveNodesToNewSchema, updateNodes, updateRelationship
 } from "./operations.mjs";
 
 function fixture() {
@@ -212,6 +212,50 @@ test("links can connect nodes from nested levels using their nearest common sche
   assert.throws(() => connectNodes(model, [rootPeer.id, "missing"], { type: "invalid" }), /Узел не найден/);
 });
 
+
+test("moving a selected group into a new schema keeps descendants and internal links together", () => {
+  const { model, history, idFactory, schemaId } = fixture();
+  const [parent, child, outside] = createNodes(model, [
+    { type: "container", content: "Выбранный блок" },
+    { content: "Внутренний элемент" },
+    { content: "Остаётся снаружи" }
+  ], {
+    schemaId, idFactory,
+    positions: [
+      { x: 100, y: 120, width: 260, height: 150 },
+      { x: 150, y: 190, width: 220, height: 100 },
+      { x: 700, y: 120, width: 220, height: 100 }
+    ]
+  });
+  moveNodesInHierarchy(model, [child.id], parent.id);
+  const internal = addRelationship(model, {
+    schemaId, fromId: parent.id, toId: child.id, type: "contains"
+  }, { idFactory });
+  const crossing = addRelationship(model, {
+    schemaId, fromId: child.id, toId: outside.id, type: "references"
+  }, { idFactory });
+
+  const result = history.execute("В новую схему", () => moveNodesToNewSchema(
+    model, [parent.id], { name: "Выделенная часть", idFactory }
+  ));
+
+  assert.equal(result.schema.name, "Выделенная часть");
+  assert.equal(result.movedNodeIds.includes(parent.id), true);
+  assert.equal(result.movedNodeIds.includes(child.id), true);
+  assert.equal(result.movedNodeIds.includes(outside.id), false);
+  assert.equal(model.nodes.find(node => node.id === parent.id).schemaId, result.schema.id);
+  assert.equal(model.nodes.find(node => node.id === parent.id).parentId, result.container.id);
+  assert.equal(model.nodes.find(node => node.id === child.id).parentId, parent.id);
+  assert.equal(model.relationships.find(item => item.id === internal.id).schemaId, result.schema.id);
+  assert.equal(model.relationships.find(item => item.id === crossing.id).schemaId, schemaId);
+  assert.equal(validateModel(model).valid, true);
+
+  assert.equal(history.undo(), "В новую схему");
+  assert.equal(model.nodes.find(node => node.id === parent.id).schemaId, schemaId);
+  assert.equal(model.nodes.find(node => node.id === child.id).schemaId, schemaId);
+  assert.equal(model.schemas.some(schema => schema.id === result.schema.id), false);
+  assert.equal(validateModel(model).valid, true);
+});
 
 test("group editing updates shared fields atomically and undo restores each original value", () => {
   const { model, history, idFactory, schemaId } = fixture();
