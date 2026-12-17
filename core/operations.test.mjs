@@ -244,6 +244,10 @@ test("moving a selected group into a new schema keeps descendants and internal l
   assert.equal(result.movedNodeIds.includes(child.id), true);
   assert.equal(result.movedNodeIds.includes(outside.id), false);
   assert.equal(model.nodes.find(node => node.id === parent.id).schemaId, result.schema.id);
+  assert.ok(model.views.graph.schemas[schemaId].placements[result.container.id],
+    "the new container is placed on the original plane");
+  assert.ok(model.views.graph.schemas[result.schema.id].placements[parent.id],
+    "the moved group keeps its placement inside the new plane");
   assert.equal(model.nodes.find(node => node.id === parent.id).parentId, result.container.id);
   assert.equal(model.nodes.find(node => node.id === child.id).parentId, parent.id);
   assert.equal(model.relationships.find(item => item.id === internal.id).schemaId, result.schema.id);
