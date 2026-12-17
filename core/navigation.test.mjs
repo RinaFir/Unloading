@@ -137,3 +137,18 @@ test("large model search keeps a complete path to a deeply nested object", () =>
   assert.equal(projection.nodes.length, 500);
   assert.equal(projection.focus.dimmedNodeIds.length, 499);
 });
+
+test("selecting a child branch includes inherited base members and excludes sibling alternatives", () => {
+  const model = fixture();
+  model.branches = [
+    { id: "base", name: "Общее" },
+    { id: "option-a", name: "Вариант A", baseBranchId: "base" },
+    { id: "option-b", name: "Вариант B", baseBranchId: "base" }
+  ];
+  model.nodes.find(node => node.id === "group").branchIds = ["base"];
+  model.nodes.find(node => node.id === "risk").branchIds = ["option-a"];
+  model.nodes.find(node => node.id === "renderer").branchIds = ["option-b"];
+  const result = buildNavigationProjection(model, { schemaId: "root", filters: { branchIds: ["option-a"] } });
+  assert.deepEqual(result.nodes.map(node => node.id).sort(), ["group", "nested", "nested-peer", "other", "outside", "risk"]);
+  assert.deepEqual(result.activeFilters.branchIds, ["option-a"]);
+});

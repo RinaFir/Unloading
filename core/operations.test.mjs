@@ -192,3 +192,46 @@ test("undo and redo restore the same IDs and clear redo after a new edit", () =>
   history.execute("Новое действие", () => createNodes(model, [{ content: "Новый узел" }], { schemaId, idFactory }));
   assert.equal(history.canRedo, false);
 });
+
+
+test("links can connect nodes from nested levels using their nearest common schema", () => {
+  const { model, idFactory, schemaId } = fixture();
+  const [container, rootPeer] = createNodes(model, [
+    { type: "container", content: "Контейнер" },
+    { content: "Соседний корневой узел" }
+  ], { schemaId, idFactory });
+  const childSchemaId = idFactory("schema");
+  model.schemas.push({ id: childSchemaId, name: "Вложенный уровень", parentNodeId: container.id });
+  model.views.graph.schemas[childSchemaId] = { placements: {}, relationshipStyles: {}, strokes: [] };
+  const [nested] = createNodes(model, [{ content: "Вложенный компонент" }], { schemaId: childSchemaId, idFactory });
+  const [relation] = connectNodes(model, [rootPeer.id, nested.id], { type: "cross-level" }, { idFactory });
+  assert.equal(relation.schemaId, schemaId);
+  assert.equal(relation.fromId, rootPeer.id);
+  assert.equal(relation.toId, nested.id);
+  assert.equal(validateModel(model).valid, true);
+  assert.throws(() => connectNodes(model, [rootPeer.id, "missing"], { type: "invalid" }), /Узел не найден/);
+});
+
+
+test("group editing updates shared fields atomically and undo restores each original value", () => {
+  const { model, history, idFactory, schemaId } = fixture();
+  const nodes = createNodes(model, [
+    { content: "Первое имя", attributes: { description: "Описание A", keep: "A" } },
+    { content: "Второе имя", attributes: { description: "Описание B", keep: "B" } }
+  ], { schemaId, idFactory });
+
+  history.execute("Групповое переименование и описание", () => updateNodes(model, nodes.map(node => node.id), {
+    content: "Общее имя",
+    attributes: { description: "Общее описание" }
+  }));
+  assert.ok(nodes.every(node => node.content === "Общее имя"));
+  assert.ok(nodes.every(node => node.attributes.description === "Общее описание"));
+  assert.deepEqual(nodes.map(node => node.attributes.keep), ["A", "B"]);
+  assert.equal(validateModel(model).valid, true);
+
+  assert.equal(history.undo(), "Групповое переименование и описание");
+  assert.deepEqual(model.nodes.map(node => node.content), ["Первое имя", "Второе имя"]);
+  assert.deepEqual(model.nodes.map(node => node.attributes.description), ["Описание A", "Описание B"]);
+  assert.equal(history.redo(), "Групповое переименование и описание");
+  assert.ok(model.nodes.every(node => node.content === "Общее имя"));
+});

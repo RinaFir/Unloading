@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { collectNavigationOptions, getAncestors } from "../navigation_ui_v2.mjs";
+import { collectNavigationOptions, getAncestors } from "./navigation_ui_v2.mjs";
 
 test("navigation filters derive available values from the canonical model", () => {
   const options = collectNavigationOptions({

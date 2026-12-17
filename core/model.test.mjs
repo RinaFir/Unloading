@@ -130,3 +130,58 @@ test("semantic navigation returns the schema path without changing model identit
   assert.equal(projectGraph(model, "schema-child").nodes[0].id, "n-child");
   assert.equal(projectTree(model, "schema-root")[0].children[0].id, "n-child");
 });
+
+
+test("child branches inherit base-branch nodes without copying them", () => {
+  const model = fromLegacyScheme({ id: "s", name: "Test", blocks: [], connections: [] });
+  createBranch(model, { id: "base", name: "Общая линия" });
+  createBranch(model, { id: "a", name: "Вариант A", baseBranchId: "base" });
+  createBranch(model, { id: "b", name: "Вариант B", baseBranchId: "base" });
+  const inherited = addNode(model, { id: "inherited", content: "Базовый компонент", branchIds: ["base"] });
+  const onlyA = addNode(model, { id: "only-a", content: "Только A", branchIds: ["a"] });
+  addNode(model, { id: "global", content: "Общий компонент" });
+  assert.deepEqual(projectBranch(model, "a").nodes.map(node => node.id).sort(), ["global", "inherited", "only-a"]);
+  assert.deepEqual(projectBranch(model, "b").nodes.map(node => node.id).sort(), ["global", "inherited"]);
+  inherited.content = "Обновлённый базовый компонент";
+  assert.equal(projectBranch(model, "b").nodes.find(node => node.id === "inherited").content, "Обновлённый базовый компонент");
+  assert.equal(projectBranch(model, "b").nodes.some(node => node.id === onlyA.id), false);
+});
+
+test("branch inheritance cycles are rejected by model validation", () => {
+  const model = fromLegacyScheme({ id: "s", name: "Test", blocks: [], connections: [] });
+  createBranch(model, { id: "a", name: "A" });
+  createBranch(model, { id: "b", name: "B", baseBranchId: "a" });
+  model.branches.find(item => item.id === "a").baseBranchId = "b";
+  assert.equal(validateModel(model).valid, false);
+  assert.throws(() => projectBranch(model, "a"), /цикл наследования/);
+});
+
+test("layer projections use explicit visibility and support multi-layer membership", () => {
+  const model = fromLegacyScheme({ id: "s", name: "Test", blocks: [], connections: [] });
+  createLayer(model, { id: "structure", name: "Структура" });
+  createLayer(model, { id: "risk", name: "Риски" });
+  createLayer(model, { id: "flow", name: "Потоки", visible: false });
+  addNode(model, { id: "common", content: "Общее" });
+  addNode(model, { id: "structure-risk", content: "Компонент с риском", layerIds: ["structure", "risk"] });
+  addNode(model, { id: "flow-only", content: "Поток", layerIds: ["flow"] });
+  assert.deepEqual(projectLayers(model).nodes.map(node => node.id).sort(), ["common", "structure-risk"]);
+  assert.deepEqual(projectLayers(model, []).nodes.map(node => node.id), ["common"]);
+  assert.deepEqual(projectLayers(model, ["risk"]).nodes.map(node => node.id).sort(), ["common", "structure-risk"]);
+  assert.equal(model.nodes.length, 3);
+});
+
+test("relationships may connect nodes across nested schema levels and survive export", () => {
+  const model = fromLegacyScheme(legacy);
+  addRelationship(model, { id: "cross-level", schemaId: "schema-root", fromId: "n-root", toId: "n-child", label: "раскрывает" });
+  assert.equal(validateModel(model).valid, true);
+  createBranch(model, { id: "all", name: "Общая ветвь" });
+  assert.ok(projectBranch(model, "all", "schema-root").relationships.some(relation => relation.id === "cross-level"));
+  assert.ok(projectLayers(model, [], "schema-root").relationships.some(relation => relation.id === "cross-level"));
+  const restored = fromLegacyScheme(toLegacyScheme(model, "schema-root"));
+  assert.ok(restored.relationships.some(relation => relation.id === "cross-level" && relation.toId === "n-child"));
+  model.schemas.push({ id: "schema-unrelated", name: "Другая корневая область", parentNodeId: null });
+  model.views.graph.schemas["schema-unrelated"] = { placements: {}, relationshipStyles: {}, strokes: [] };
+  const unrelated = addNode(model, { id: "unrelated", schemaId: "schema-unrelated", content: "В другой корневой области" });
+  addRelationship(model, { id: "invalid-cross", schemaId: "schema-root", fromId: "n-root", toId: unrelated.id });
+  assert.equal(validateModel(model).valid, false);
+});
