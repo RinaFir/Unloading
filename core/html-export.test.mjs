@@ -198,17 +198,17 @@ test("does not replace an impossible route with a line through a blocking card",
 test("keeps the next schema heading clear of the tallest card in the previous schema", () => {
   const model = sampleModel();
   const first = model.nodes.find(node => node.id === "node-a");
-  first.content = "Карточка с большим количеством текста\\n".repeat(12) + "Нижняя строка карточки";
+  first.content = "Карточка с большим количеством текста\n".repeat(12) + "Нижняя строка карточки";
   first.placement = { x: 100, y: 800, width: 220, height: 100 };
 
   const html = createStandaloneHtml(model);
-  const firstCardGroup = html.match(/<g class="node" data-node-id="node-a">([\\s\\S]*?)<\\/g>/);
+  const firstCardGroup = html.match(/<g class="node" data-node-id="node-a">([\s\S]*?)<\/g>/);
   assert.ok(firstCardGroup, "the tall card is rendered");
-  const cardRect = firstCardGroup[1].match(/<rect class="node-card" x="[^"]+" y="([\\d.]+)" width="[^"]+" height="([\\d.]+)"/);
+  const cardRect = firstCardGroup[1].match(/<rect class="node-card" x="[^"]+" y="([\d.]+)" width="[^"]+" height="([\d.]+)"/);
   assert.ok(cardRect, "the tall card has measurable bounds");
   const cardBottom = Number(cardRect[1]) + Number(cardRect[2]);
 
-  const nextHeading = html.match(/<text class="schema-title" x="[^"]+" y="([\\d.]+)">Вложенная схема<\\/text>/);
+  const nextHeading = html.match(/<text class="schema-title" x="[^"]+" y="([\d.]+)">Вложенная схема<\/text>/);
   assert.ok(nextHeading, "the following schema heading is rendered");
   const headingBaseline = Number(nextHeading[1]);
 
