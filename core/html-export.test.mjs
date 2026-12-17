@@ -193,3 +193,25 @@ test("does not replace an impossible route with a line through a blocking card",
   assert.match(html, /Не удалось безопасно проложить: \d+ связей/,
     "the export reports that a relationship could not be routed safely");
 });
+
+
+test("keeps the next schema heading clear of the tallest card in the previous schema", () => {
+  const model = sampleModel();
+  const first = model.nodes.find(node => node.id === "node-a");
+  first.content = "Карточка с большим количеством текста\n".repeat(12) + "Нижняя строка карточки";
+  first.placement = { x: 100, y: 800, width: 220, height: 100 };
+
+  const html = createStandaloneHtml(model);
+  const firstCardGroup = html.match(/<g class="node" data-node-id="node-a">([\s\S]*?)<\/g>/);
+  assert.ok(firstCardGroup, "the tall card is rendered");
+  const cardRect = firstCardGroup[1].match(/<rect class="node-card" x="[^"]+" y="([\d.]+)" width="[^"]+" height="([\d.]+)"/);
+  assert.ok(cardRect, "the tall card has measurable bounds");
+  const cardBottom = Number(cardRect[1]) + Number(cardRect[2]);
+
+  const nextHeading = html.match(/<text class="schema-title" x="[^"]+" y="([\d.]+)">Вложенная схема<\/text>/);
+  assert.ok(nextHeading, "the following schema heading is rendered");
+  const headingBaseline = Number(nextHeading[1]);
+
+  assert.ok(headingBaseline - cardBottom >= 180,
+    "the next schema heading must stay at least 180 SVG units below the previous schema's tallest card");
+});
