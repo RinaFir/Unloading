@@ -7,7 +7,7 @@ import {parseTextDocument} from "./core/text-import.mjs";
 import {createStandaloneHtml} from "./core/html-export.mjs";
 import {
   archiveNodes, connectNodes, createNodes, createOperationHistory, deleteNodes,
-  deleteRelationship, moveNodesInHierarchy, moveNodesOnCanvas, updateNodes, updateRelationship
+  deleteRelationship, moveNodesInHierarchy, moveNodesOnCanvas, moveNodesToNewSchema, updateNodes, updateRelationship
 } from "./core/operations.mjs";
 
 const STORAGE_KEY = "ploskost.model.v12";
@@ -329,6 +329,7 @@ function updateSelectionUI(){
   $("undo").disabled = !history.canUndo;
   $("redo").disabled = !history.canRedo;
   $("linkSelected").disabled = selectedIds.size < 2;
+  $("moveToNewSchema").disabled = selectedIds.size === 0;
   $("archiveSelected").disabled = selectedIds.size === 0;
   $("deleteSelected").disabled = selectedIds.size === 0 && !selectedRelationshipId;
   const selectedNodes=[...selectedIds].map(nodeById).filter(Boolean);
@@ -490,6 +491,83 @@ function startGraphDrag(event,nodeId){
   window.addEventListener("pointermove",move);
   window.addEventListener("pointerup",up);
 }
+function startMarqueeSelection(event){
+  if(event.button!==0 || currentView!=="graph")return;
+  const board=$("graphBoard");
+  const additive=event.ctrlKey||event.metaKey||event.shiftKey;
+  if(!board.contains(event.target)){
+    if(!additive)setSelection([]);
+    return;
+  }
+  event.preventDefault();
+  const startX=event.clientX,startY=event.clientY;
+  const initial=new Set(additive?selectedIds:[]);
+  const marquee=document.createElement("div");
+  marquee.className="selection-marquee";
+  marquee.hidden=true;
+  board.appendChild(marquee);
+  let lastX=startX,lastY=startY,moved=false;
+  const draw=moveEvent=>{
+    lastX=moveEvent.clientX;lastY=moveEvent.clientY;
+    if(Math.abs(lastX-startX)+Math.abs(lastY-startY)>4)moved=true;
+    if(!moved)return;
+    const rect=board.getBoundingClientRect();
+    const zoom=currentZoom();
+    const left=Math.min(startX,lastX),top=Math.min(startY,lastY);
+    const width=Math.abs(lastX-startX),height=Math.abs(lastY-startY);
+    marquee.hidden=false;
+    marquee.style.left=((left-rect.left)/zoom)+"px";
+    marquee.style.top=((top-rect.top)/zoom)+"px";
+    marquee.style.width=(width/zoom)+"px";
+    marquee.style.height=(height/zoom)+"px";
+  };
+  const finish=()=>{
+    window.removeEventListener("pointermove",draw);
+    window.removeEventListener("pointerup",finish);
+    window.removeEventListener("pointercancel",finish);
+    if(moved){
+      const left=Math.min(startX,lastX),right=Math.max(startX,lastX);
+      const top=Math.min(startY,lastY),bottom=Math.max(startY,lastY);
+      const hits=[...$("nodeLayer").querySelectorAll(".node-card")].filter(card=>{
+        const rect=card.getBoundingClientRect();
+        return rect.right>=left&&rect.left<=right&&rect.bottom>=top&&rect.top<=bottom;
+      }).map(card=>card.dataset.nodeId);
+      setSelection([...new Set([...initial,...hits])]);
+      notify(hits.length+" блок(а) выделено рамкой");
+    }else{
+      setSelection([...initial]);
+    }
+    marquee.remove();
+  };
+  window.addEventListener("pointermove",draw);
+  window.addEventListener("pointerup",finish);
+  window.addEventListener("pointercancel",finish);
+}
+
+function moveSelectionToNewSchema(){
+  const ids=[...selectedIds];
+  if(!ids.length)return;
+  const name=prompt("Название новой схемы","Выделенная часть");
+  if(!name?.trim())return;
+  const projection=projectGraph(model,schemaId);
+  const positions=Object.fromEntries(ids.map(id=>{
+    const node=projection.nodes.find(item=>item.id===id);
+    return node?[id,positionOf(node,projection.nodes.indexOf(node))]:null;
+  }).filter(Boolean));
+  const result=operation("Перенести выделенное в новую схему",()=>moveNodesToNewSchema(
+    model,ids,{name:name.trim(),positions}
+  ));
+  if(!result)return;
+  navigationStack.push({
+    schemaId,selectedIds:ids,currentView,
+    scrollLeft:$("stageBody").scrollLeft,scrollTop:$("stageBody").scrollTop
+  });
+  schemaId=result.schema.id;
+  setSelection(result.movedNodeIds);
+  render();
+  notify("Перенесено в новую схему: "+result.schema.name);
+}
+
 function renderTree(){
   const visibleIds=new Set(currentProjection().nodes.map(node=>node.id));
   const keepCurrentSchema=node=>({...node,children:(node.children||[])
@@ -875,6 +953,7 @@ $("addContainer").addEventListener("click",()=>addOne("container"));
 $("bulkCreate").addEventListener("click",createBulk);
 $("importDocument").addEventListener("click",importDocument);
 $("linkSelected").addEventListener("click",createLink);
+$("moveToNewSchema").addEventListener("click",moveSelectionToNewSchema);
 $("selectAll").addEventListener("click",()=>setSelection(visibleNodes().map(node=>node.id)));
 $("archiveSelected").addEventListener("click",toggleArchive);
 $("deleteSelected").addEventListener("click",removeSelected);
@@ -911,9 +990,9 @@ document.querySelectorAll("[data-view]").forEach(button=>{
   });
 });
 $("stageBody").addEventListener("pointerdown",event=>{
-  if(event.target===$("stageBody")||event.target===$("graphBoard")||event.target===$("nodeLayer")){
-    if(currentView==="graph"){setSelection([]);}
-  }
+  if(currentView!=="graph")return;
+  if(event.target.closest?.(".node-card")||event.target.closest?.("[data-relationship-id]"))return;
+  startMarqueeSelection(event);
 });
 window.addEventListener("keydown",event=>{
   const tag=document.activeElement?.tagName;
