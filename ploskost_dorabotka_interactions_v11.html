@@ -1101,8 +1101,8 @@
       requestAnimationFrame(()=>{const live=document.getElementById("block-"+block.id);if(!live)return;block.w=live.offsetWidth;block.h=live.offsetHeight;renderConnections();positionStylePanel();});
     });
     text.addEventListener("pointerdown", ev=>{
-      if(state.tool==="pan"){startPan(ev);return;}
       ev.stopPropagation();
+      if(state.tool==="pan"){startPan(ev);return;}
     });
     el.appendChild(text);
 
