@@ -178,6 +178,7 @@
     box-shadow:0 6px 18px rgba(0,0,0,.4);z-index:10;
   }
   .block.is-selected .block-toolbar{display:flex;}
+  body.block-styles-disabled .block-toolbar{display:none !important;}
   /* В режиме связей палитра и кнопки блока скрыты, чтобы не перекрывать линии и точки привязки. */
   body.connect-mode .block-toolbar{display:none !important;}
   .mini-btn{width:22px;height:22px;border-radius:5px;border:1px solid var(--border);background:var(--panel-2);color:var(--text-dim);cursor:pointer;font-size:12px;}
@@ -347,7 +348,8 @@
     <button class="tool-btn" id="btnDuplicate" title="Дублировать (Ctrl+D)">⧉</button>
     <button class="tool-btn" id="btnDelete" title="Удалить (Del)">✕</button>
     <button class="tool-btn" id="btnMoveSelectionToNewSchema" title="Перенести выделенные блоки во вложенную схему">⇲</button>
-    <button class="tool-btn" id="btnOpenStylePanel" title="Оформление выбранного блока" aria-label="Оформление выбранного блока">⚙</button>
+    <button class="tool-btn" id="btnToggleBlockStyles" title="Включить быстрые стили блоков" aria-label="Включить быстрые стили блоков" aria-pressed="false">◐</button>
+    <button class="tool-btn" id="btnOpenStylePanel" title="Настройки оформления выбранного блока" aria-label="Настройки оформления выбранного блока">⚙</button>
     <div class="tool-sep"></div>
     <div class="tool-label" id="colorLabel">Цвет</div>
     <div id="colorRow"></div>
@@ -549,6 +551,7 @@
     connectStart: null,
     stylePanelManual: false,
     stylePanelOpen: false,
+    blockStylesActive: false,
     pan: { x: 0, y: 0 },
     scale: 1,
     blockColor: PALETTE[0],
@@ -2124,7 +2127,25 @@
   });
   document.getElementById("btnDuplicate").addEventListener("click", duplicateSelected);
   document.getElementById("btnDelete").addEventListener("click", deleteSelected);
+  const btnToggleBlockStyles=document.getElementById("btnToggleBlockStyles");
+  function syncBlockStylesActivation(){
+    document.body.classList.toggle("block-styles-disabled",!state.blockStylesActive);
+    btnToggleBlockStyles.classList.toggle("active",state.blockStylesActive);
+    btnToggleBlockStyles.setAttribute("aria-pressed",String(state.blockStylesActive));
+    btnToggleBlockStyles.title=state.blockStylesActive?"Выключить быстрые стили блоков":"Включить быстрые стили блоков";
+    btnToggleBlockStyles.setAttribute("aria-label",btnToggleBlockStyles.title);
+    if(!state.blockStylesActive){
+      state.stylePanelOpen=false;
+      stylePanel.classList.remove("collapsed");
+      syncStylePanel();
+    }
+  }
+  btnToggleBlockStyles.addEventListener("click",()=>{
+    state.blockStylesActive=!state.blockStylesActive;
+    syncBlockStylesActivation();
+  });
   document.getElementById("btnOpenStylePanel").addEventListener("click", ()=>{
+    if(!state.blockStylesActive){state.blockStylesActive=true;syncBlockStylesActivation();}
     state.stylePanelOpen = !state.stylePanelOpen;
     stylePanel.classList.remove("collapsed");
     syncStylePanel();
@@ -2242,6 +2263,7 @@
 
   // ---------- init ----------
   renderWidthRow();
+  syncBlockStylesActivation();
   updateColorPanelMode();
   document.getElementById("connectHint").classList.add("hidden");
   zoomReset();
