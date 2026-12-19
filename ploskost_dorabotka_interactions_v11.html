@@ -864,20 +864,38 @@
 
   // ---------- block drag / resize ----------
   function startBlockDrag(e, block){
-    if(e.button!==undefined&&e.button!==0)return;e.preventDefault();
+    if(e.button!==undefined&&e.button!==0)return;
+    e.preventDefault();
     if(!(state.multiSelectedIds||[]).includes(block.id))setSelectedBlock(block.id);
     setSelectedConnection(null);
     const group=(state.multiSelectedIds||[block.id]).map(id=>currentScheme().blocks.find(item=>item.id===id)).filter(Boolean);
-    const origins=group.map(item=>({block:item,x:item.x,y:item.y})),startX=e.clientX,startY=e.clientY;
-    function move(ev){const dx=(ev.clientX-startX)/state.scale,dy=(ev.clientY-startY)/state.scale;origins.forEach(({block:item,x,y})=>{item.x=x+dx;item.y=y+dy;const el=document.getElementById("block-"+item.id);if(el){el.style.left=item.x+"px";el.style.top=item.y+"px";}});renderConnections();positionStylePanel();}
-    function up(){
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
+    const origins=group.map(item=>({block:item,x:item.x,y:item.y}));
+    const startX=e.clientX,startY=e.clientY,pointerId=e.pointerId;
+    const captureTarget=e.currentTarget;
+    try{captureTarget.setPointerCapture(pointerId);}catch(_){}
+    let moved=false,finished=false;
+    function cleanup(){
+      if(finished)return;finished=true;
+      window.removeEventListener("pointermove",move);
+      window.removeEventListener("pointerup",up);
+      window.removeEventListener("pointercancel",up);
+      try{if(captureTarget.hasPointerCapture(pointerId))captureTarget.releasePointerCapture(pointerId);}catch(_){}
     }
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
+    function move(ev){
+      if(ev.pointerId!==pointerId||finished)return;
+      const dx=(ev.clientX-startX)/state.scale,dy=(ev.clientY-startY)/state.scale;
+      if(Math.abs(dx)+Math.abs(dy)>0.5)moved=true;
+      origins.forEach(({block:item,x,y})=>{
+        item.x=x+dx;item.y=y+dy;
+        const el=document.getElementById("block-"+item.id);
+        if(el){el.style.left=item.x+"px";el.style.top=item.y+"px";}
+      });
+      renderConnections();positionStylePanel();
+    }
+    function up(ev){if(ev&&ev.pointerId!==pointerId)return;cleanup();if(moved)scheduleWorkspaceSave();}
+    window.addEventListener("pointermove",move);
+    window.addEventListener("pointerup",up);
+    window.addEventListener("pointercancel",up);
   }
   function startBlockResize(e, block){
     setSelectedBlock(block.id);
