@@ -154,8 +154,8 @@
   .block.is-pending{outline:2px dashed var(--accent);outline-offset:2px;}
   .block-handle{height:24px;min-height:24px;flex:none;cursor:default;display:flex;align-items:center;justify-content:center;border-radius:8px 8px 0 0;background:rgba(0,0,0,.10);touch-action:none;user-select:none;-webkit-user-select:none;}
   .block-handle:active{cursor:default;}
-  body[data-tool="pan"] .block-handle,body[data-tool="pan"] .block-text{cursor:grab;}
-  body[data-tool="pan"] .block-handle:active,body[data-tool="pan"] .block-text:active{cursor:grabbing;}
+  body[data-tool="pan"] .block-handle{cursor:grab;}
+  body[data-tool="pan"] .block-handle:active{cursor:grabbing;}
   .block-text:focus{cursor:text;}
   .block-handle .grip{width:22px;height:8px;position:relative;flex:none;}
   .block-handle .grip::before,.block-handle .grip::after{content:"";position:absolute;left:0;right:0;height:2px;border-radius:2px;background:rgba(240,243,255,.72);}
@@ -1104,8 +1104,10 @@
       requestAnimationFrame(()=>{const live=document.getElementById("block-"+block.id);if(!live)return;block.w=live.offsetWidth;block.h=live.offsetHeight;renderConnections();positionStylePanel();});
     });
     text.addEventListener("pointerdown", ev=>{
+      // Текст всегда остаётся редактируемым, даже если выбран режим перемещения холста.
+      // Само поле не запускает панорамирование: для перемещения холста используйте
+      // пустое место блока/холста или верхнюю ручку блока.
       ev.stopPropagation();
-      if(state.tool==="pan"){startPan(ev);return;}
     });
     el.appendChild(text);
 
