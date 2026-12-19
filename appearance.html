@@ -17,6 +17,79 @@ header{height:56px;display:flex;align-items:center;gap:14px;padding:0 22px;borde
 .custom-colors{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.custom-chip{display:flex;align-items:center;gap:5px;background:#0D1524;border:1px solid var(--line);padding:4px 6px}.custom-chip i{width:16px;height:16px}.custom-chip code{font-size:8px;color:var(--muted)}.custom-chip button{padding:0 3px;border:0;background:transparent;color:var(--muted)}
 @media(max-width:1050px){.preview-canvas{min-height:210px}}
 @media(max-width:680px){header{padding:0 12px}.wrap{padding:19px 12px 40px}.section-tab{min-width:112px;flex:0 0 auto}.theme-list{grid-template-columns:repeat(2,minmax(0,1fr))}.fields{grid-template-columns:1fr;gap:10px}.panel{padding:16px}.theme-art{height:66px}.theme-actions{gap:8px}.theme-actions button{font-size:12px}.block-colors{grid-template-columns:repeat(2,minmax(0,1fr))}.preview-canvas{min-height:250px}}
+
+/* Единый визуальный язык с редактором Ploskost */
+:root{
+  color-scheme:dark;
+  --bg:#14161A;--panel:#1C1F24;--panel2:#20232A;--line:#2C3036;
+  --text:#D8DAE0;--muted:#9297A1;--accent:#FF6A3D;--font:'Fira Code',monospace;
+}
+body{font-size:16px;line-height:1.55;background:var(--bg);color:var(--text)}
+header{height:52px;padding:0 14px;background:var(--panel);border-color:var(--line)}
+.brand{color:var(--accent);font-size:13px;letter-spacing:.14em}
+.crumb,.back{font-size:12px}
+.wrap{max-width:none;padding:22px 18px 42px}
+h1{font-size:24px;letter-spacing:-.03em}
+h2,.panel-head h2{font-size:18px}
+.intro{font-size:14px;line-height:1.5;margin:7px 0 22px}
+.section-tabs{gap:6px}
+.section-tab{font-size:15px;min-height:44px}
+.panel{background:var(--panel);border-color:var(--line);padding:18px}
+.panel-head{margin-bottom:16px}
+.muted{font-size:13px}
+.theme-card{background:var(--panel);border-color:var(--line);border-radius:3px;padding:12px}
+.theme-card[aria-pressed=true]{border:2px solid var(--accent);padding:6px}
+.theme-art{height:82px}
+.theme-name{font-size:15px;line-height:1.4}
+.theme-desc{font-size:13px;line-height:1.45;min-height:0}
+.theme-actions button,.row-actions button{font-size:14px;min-height:42px;padding:9px 13px}
+.field label,.image-import label{font-size:15px;line-height:1.45}
+.field select,.field input[type=text]{font-size:15px;min-height:44px}
+.fields{gap:10px}
+.color-field{padding:8px;background:#171A1F;border-color:var(--line)}
+.color-field label{font-size:14px}
+.color-field input[type=color]{width:46px;height:42px}
+.color-field code,.block-color code{font-size:12px}
+.subhead{font-size:13px;letter-spacing:.02em;margin:19px 0 9px}
+.block-colors{gap:9px}
+.block-color{padding:6px;background:#171A1F;border-color:var(--line)}
+.block-color input{width:42px;height:40px}
+.block-color button{font-size:16px;padding:0 6px}
+.row-actions{gap:8px}
+.status{font-size:12px;min-height:18px}
+.preview-canvas{min-height:300px;padding:18px;background:var(--preview-bg);border-color:var(--preview-line)}
+.preview-top{font-size:12px;padding-bottom:20px}
+.preview-tools{left:16px;top:62px;font-size:18px;gap:14px}
+.sample{font-size:15px;line-height:1.5;padding:13px;margin-bottom:13px}
+.sample strong{margin-bottom:6px}
+.sample small{font-size:14px}
+.preview-caption{font-size:12px;margin-top:16px}
+.image-import{padding-top:16px}
+.image-import input[type=file]{font-size:14px}
+.image-controls select,.image-controls button{font-size:14px;min-height:46px}
+.notice{font-size:13px;line-height:1.55}
+.custom-chip{padding:6px 8px}
+.custom-chip code{font-size:12px}
+.custom-chip i{width:18px;height:18px}
+button{border-radius:3px}
+.theme-art{border-radius:0}
+@media(max-width:680px){
+  header{padding:0 12px}
+  .wrap{padding:18px 12px 34px}
+  h1{font-size:22px}
+  .intro{font-size:14px}
+  .panel{padding:14px}
+  .theme-list{gap:9px}
+  .theme-art{height:70px}
+  .theme-name{font-size:14px}
+  .theme-desc{font-size:12px}
+  .section-tab{font-size:14px;min-height:44px}
+  .subhead{font-size:13px}
+  .color-field label,.field label,.image-import label{font-size:14px}
+  .sample{font-size:14px}
+  .sample small{font-size:13px}
+  .preview-canvas{padding:14px}
+}
 </style></head>
 <body>
 <header><span class="brand">PLOSKOST</span><span class="crumb">/ Настройки / Темы и оформление</span><a class="back" href="./ploskost_dorabotka_interactions_v11.html">← Вернуться в редактор</a></header>
