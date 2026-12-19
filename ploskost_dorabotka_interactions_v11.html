@@ -744,7 +744,7 @@
   function syncStylePanel(){
     const b = selectedBlock();
     if (state.selectedIds.connection) state.stylePanelOpen = false;
-    const visible = state.stylePanelOpen && !state.selectedIds.connection;
+    const visible = state.blockStylesActive && state.stylePanelOpen && !state.selectedIds.connection;
     stylePanel.classList.toggle("hidden", !visible);
     styleHint.textContent = b ? "Изменения оформления применяются к выбранному блоку." : "Общая ширина применяется ко всем блокам.";
     Object.entries(styleInputs).forEach(([key,input]) => {
@@ -837,11 +837,30 @@
   }
 
   function startPan(e){
-    const startX=e.clientX,startY=e.clientY,orig={x:state.pan.x,y:state.pan.y};
+    if(e.button!==undefined&&e.button!==0&&e.button!==1)return;
+    e.preventDefault();
+    const startX=e.clientX,startY=e.clientY,orig={x:state.pan.x,y:state.pan.y},pointerId=e.pointerId;
+    const target=e.currentTarget&&e.currentTarget.setPointerCapture?e.currentTarget:viewport;
+    try{if(pointerId!==undefined)target.setPointerCapture(pointerId);}catch(_){}
+    let finished=false;
     viewport.style.cursor="grabbing";
-    function move(ev){state.pan.x=orig.x+(ev.clientX-startX);state.pan.y=orig.y+(ev.clientY-startY);applyTransform();updateReadout();positionStylePanel();}
-    function up(){window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",up);window.removeEventListener("pointercancel",up);updateCursor();}
-    window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up);
+    function cleanup(){
+      if(finished)return;finished=true;
+      window.removeEventListener("pointermove",move);
+      window.removeEventListener("pointerup",up);
+      window.removeEventListener("pointercancel",up);
+      try{if(pointerId!==undefined&&target.hasPointerCapture(pointerId))target.releasePointerCapture(pointerId);}catch(_){}
+      updateCursor();
+    }
+    function move(ev){
+      if(finished||(pointerId!==undefined&&ev.pointerId!==pointerId))return;
+      state.pan.x=orig.x+(ev.clientX-startX);state.pan.y=orig.y+(ev.clientY-startY);
+      applyTransform();updateReadout();positionStylePanel();
+    }
+    function up(ev){if(ev&&pointerId!==undefined&&ev.pointerId!==pointerId)return;cleanup();}
+    window.addEventListener("pointermove",move);
+    window.addEventListener("pointerup",up);
+    window.addEventListener("pointercancel",up);
   }
 
   // ---------- selection helpers (lightweight, no full rerender) ----------
@@ -1081,7 +1100,10 @@
       block.text = text.innerText;
       requestAnimationFrame(()=>{const live=document.getElementById("block-"+block.id);if(!live)return;block.w=live.offsetWidth;block.h=live.offsetHeight;renderConnections();positionStylePanel();});
     });
-    text.addEventListener("pointerdown", ev=> ev.stopPropagation());
+    text.addEventListener("pointerdown", ev=>{
+      if(state.tool==="pan"){startPan(ev);return;}
+      ev.stopPropagation();
+    });
     el.appendChild(text);
 
     if(block.childSchema){
@@ -1113,13 +1135,23 @@
     el.appendChild(toolbar);
     applyBlockStyleToElement(block, el);
 
-    handle.addEventListener("pointerdown", ev=>{ ev.stopPropagation(); if (state.tool!=="select") return; startBlockDrag(ev, block); });
+    handle.addEventListener("pointerdown", ev=>{
+      ev.stopPropagation();
+      if(state.tool==="pan"){startPan(ev);return;}
+      if(state.tool==="select"){startBlockDrag(ev,block);return;}
+    });
     el.addEventListener("click", ev=>{
       if (state.tool==="connect") { ev.stopPropagation(); onBlockClickForConnect(block); }
     });
     el.addEventListener("pointerdown", ev=>{
-      ev.stopPropagation();if(state.tool==="connect")return;
-      if(state.tool==="select"){if(ev.ctrlKey||ev.metaKey||ev.shiftKey)toggleSelectedBlock(block.id);else if(!(state.multiSelectedIds||[]).includes(block.id))setSelectedBlock(block.id);setSelectedConnection(null);}
+      if(state.tool==="pan"){ev.stopPropagation();startPan(ev);return;}
+      ev.stopPropagation();
+      if(state.tool==="connect")return;
+      if(state.tool==="select"){
+        if(ev.ctrlKey||ev.metaKey||ev.shiftKey)toggleSelectedBlock(block.id);
+        else if(!(state.multiSelectedIds||[]).includes(block.id))setSelectedBlock(block.id);
+        setSelectedConnection(null);
+      }
     });
 
     return el;
@@ -2145,7 +2177,7 @@
     syncBlockStylesActivation();
   });
   document.getElementById("btnOpenStylePanel").addEventListener("click", ()=>{
-    if(!state.blockStylesActive){state.blockStylesActive=true;syncBlockStylesActivation();}
+    if(!state.blockStylesActive)return;
     state.stylePanelOpen = !state.stylePanelOpen;
     stylePanel.classList.remove("collapsed");
     syncStylePanel();
