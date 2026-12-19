@@ -319,6 +319,7 @@
 
   <div id="topbar">
     <div id="tabs"></div>
+    <div id="historyActions" aria-label="История изменений"><button class="history-btn" id="btnUndo" type="button" title="Отменить действие (Ctrl+Z)" aria-label="Отменить действие" disabled>←</button><button class="history-btn" id="btnRedo" type="button" title="Повторить действие (Ctrl+Y)" aria-label="Повторить действие" disabled>→</button></div>
     <div id="fileActions">
       <button class="file-btn" id="btnExportMenu" aria-expanded="false">Экспорт</button>
       <button class="file-btn" id="btnImport">Загрузить файл</button>
@@ -558,6 +559,14 @@
   // Рабочее пространство хранится отдельно от настроек оформления.
   const WORKSPACE_STORAGE_KEY = "ploskost.workspace.v1";
   let workspaceSaveTimer = null;
+  const undoStack=[],redoStack=[];let lastHistorySnapshot="";let historyApplying=false;
+  const HISTORY_LIMIT=100;
+  function historySnapshot(){return JSON.stringify({schemes:state.schemes,currentSchemeId:state.currentSchemeId,navPath:state.navPath});}
+  function updateHistoryButtons(){const u=document.getElementById("btnUndo"),r=document.getElementById("btnRedo");if(u)u.disabled=!undoStack.length;if(r)r.disabled=!redoStack.length;}
+  function trackWorkspaceHistory(){if(historyApplying)return;const next=historySnapshot();if(!lastHistorySnapshot){lastHistorySnapshot=next;return;}if(next===lastHistorySnapshot)return;undoStack.push(lastHistorySnapshot);if(undoStack.length>HISTORY_LIMIT)undoStack.shift();redoStack.length=0;lastHistorySnapshot=next;updateHistoryButtons();}
+  function applyHistorySnapshot(snapshot){historyApplying=true;const data=JSON.parse(snapshot);state.schemes=data.schemes;state.currentSchemeId=data.currentSchemeId;state.navPath=data.navPath||[];state.selectedIds={block:null,connection:null};state.multiSelectedIds=[];state.connectStart=null;lastHistorySnapshot=historySnapshot();historyApplying=false;render();fitToContent();persistWorkspaceNow();updateHistoryButtons();}
+  function undoWorkspace(){if(!undoStack.length)return;redoStack.push(historySnapshot());applyHistorySnapshot(undoStack.pop());}
+  function redoWorkspace(){if(!redoStack.length)return;undoStack.push(historySnapshot());applyHistorySnapshot(redoStack.pop());}
   function restoreWorkspace(){
     try{
       const raw=localStorage.getItem(WORKSPACE_STORAGE_KEY);
@@ -590,9 +599,9 @@
   }
   function scheduleWorkspaceSave(){
     if(workspaceSaveTimer!==null)clearTimeout(workspaceSaveTimer);
-    workspaceSaveTimer=setTimeout(()=>{workspaceSaveTimer=null;persistWorkspaceNow();},180);
+    workspaceSaveTimer=setTimeout(()=>{workspaceSaveTimer=null;trackWorkspaceHistory();persistWorkspaceNow();},180);
   }
-  restoreWorkspace();
+  restoreWorkspace();lastHistorySnapshot=historySnapshot();updateHistoryButtons();
 
   function rootScheme(){ return state.schemes.find(s => s.id === state.currentSchemeId); }
   function currentScheme(){
@@ -2081,7 +2090,7 @@
   window.addEventListener("resize", positionStylePanel);
   // Сохраняем изменения, которые не вызывают полный render (редактирование текста,
   // перемещение/рисование на холсте), и синхронно фиксируем состояние при уходе со страницы.
-  ["input","change","pointerup","keyup"].forEach(type=>document.addEventListener(type, scheduleWorkspaceSave, true));
+  "input,change,click,pointerup,keyup".split(",").forEach(type=>document.addEventListener(type, scheduleWorkspaceSave, true));
   // Сначала синхронно фиксируем рабочее пространство перед переходом к настройкам.
   document.getElementById("btnAppearanceSettings").addEventListener("click", persistWorkspaceNow);
   document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden") persistWorkspaceNow(); });
@@ -2089,6 +2098,8 @@
   window.addEventListener("beforeunload", persistWorkspaceNow);
 
   // ---------- toolbar wiring ----------
+  document.getElementById("btnUndo").addEventListener("click",undoWorkspace);
+  document.getElementById("btnRedo").addEventListener("click",redoWorkspace);
   document.querySelectorAll(".tool-btn[data-tool]").forEach(btn=>{
     btn.addEventListener("click", ()=> setTool(btn.dataset.tool));
   });
@@ -2179,6 +2190,8 @@
       if (e.key==="Escape") active.blur();
       return;
     }
+    if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="z"){e.preventDefault();if(e.shiftKey)redoWorkspace();else undoWorkspace();return;}
+    if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="y"){e.preventDefault();redoWorkspace();return;}
     if (e.key==="Delete" || e.key==="Backspace"){ e.preventDefault(); deleteSelected(); return; }
     if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="d"){ e.preventDefault(); duplicateSelected(); return; }
     if (e.key==="Escape"){ state.connectStart=null; updateConnectHighlight(); setSelectedBlock(null); setSelectedConnection(null); return; }
