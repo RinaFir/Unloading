@@ -8,6 +8,9 @@ on:
     paths:
       - "core/**"
       - "*.mjs"
+      - "*.html"
+      - "*.js"
+      - "tests/**"
       - ".github/workflows/ploskost-tests.yml"
   pull_request:
     branches:
@@ -15,6 +18,9 @@ on:
     paths:
       - "core/**"
       - "*.mjs"
+      - "*.html"
+      - "*.js"
+      - "tests/**"
       - ".github/workflows/ploskost-tests.yml"
 
 jobs:
@@ -33,3 +39,17 @@ jobs:
           node --check editor_v12.mjs
       - name: Модульные тесты
         run: node --test core/*.test.mjs ./*.test.mjs
+
+  v11-browser-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Установка Playwright
+        run: npm install --no-save playwright
+      - name: Установка Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Браузерные проверки v11
+        run: node --test tests/v11-browser.test.mjs
