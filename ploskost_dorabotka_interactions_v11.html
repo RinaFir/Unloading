@@ -302,6 +302,7 @@
   #textDiffPanel .diff-item b{color:var(--text);font-weight:600}
   #textDiffPanel .diff-empty{color:var(--text-dim)}
   @media(max-width:600px){#textDiffPanel{max-height:150px;font-size:9px}}
+  .json-append-option{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font:500 13px/1.4 "Fira Code",monospace;cursor:pointer}.json-append-option input{width:18px;height:18px;accent-color:var(--accent);flex:none}
   #fileInput{display:none;}
   #btnStructuredText{border-color:var(--accent);color:var(--accent)}
   #btnTextSync{border-color:var(--teal);color:var(--teal)}
@@ -468,6 +469,7 @@
     <section id="textImportDialog">
       <div class="import-head"><div><div class="import-title" id="importDialogTitle">ТЕКСТОВЫЙ РАЗБОР</div><div class="import-subtitle">Вставь текст, отметь границы смысловых блоков и собери из них вложенную схему.</div></div><button class="panel-toggle" id="btnCloseTextImport" title="Закрыть">×</button></div>
       <div class="import-mode-tabs" role="tablist" aria-label="Источник для схемы"><button type="button" id="importModeText" class="active" role="tab" aria-selected="true">Обычный текст</button><button type="button" id="importModeJSON" role="tab" aria-selected="false">JSON-код</button><button type="button" id="importModeHTML" role="tab" aria-selected="false">HTML</button></div>
+      <label id="jsonAppendOption" class="json-append-option hidden"><input type="checkbox" id="jsonAppendToCurrent"> Добавить блоки в открытую схему, не создавая новую</label>
       <input id="importName" type="text" value="Схема из текста" aria-label="Название схемы или раздела">
       <div class="import-tools"><button id="btnInsertOpenTag">＋ Начало блока</button><button id="btnInsertCloseTag">－ Конец блока</button><button id="btnInsertExample">Вставить пример</button></div>
       <textarea id="importText" spellcheck="false" placeholder="Вставь сюда заметку, статью или любой текст.
@@ -1794,6 +1796,8 @@
   }
   function openJSONImporter(){
     openTextImporter(null);
+    document.getElementById("jsonAppendOption").classList.remove("hidden");
+    document.getElementById("jsonAppendToCurrent").checked=false;
     state.jsonImportMode=true;state.htmlImportMode=false;state.textEditMode=false;state.textImportTargetId=null;
     document.getElementById("importModeText").classList.remove("active");document.getElementById("importModeJSON").classList.add("active");document.getElementById("importModeHTML").classList.remove("active");document.getElementById("importModeText").setAttribute("aria-selected","false");document.getElementById("importModeJSON").setAttribute("aria-selected","true");document.getElementById("importModeHTML").setAttribute("aria-selected","false");
     importNameEl.style.display="none";importTextEl.value="";
@@ -1807,6 +1811,8 @@
     setTimeout(()=>importTextEl.focus(),0);
   }
   function openTextImporter(targetBlockId){
+    document.getElementById("jsonAppendOption").classList.add("hidden");
+    document.getElementById("jsonAppendToCurrent").checked=false;
     resetStructuredDiff();state.textEditMode=false;state.textEditScheme=null;state.jsonImportMode=false;state.htmlImportMode=false;
     document.getElementById("importModeText").classList.add("active");document.getElementById("importModeJSON").classList.remove("active");document.getElementById("importModeHTML").classList.remove("active");document.getElementById("importModeText").setAttribute("aria-selected","true");document.getElementById("importModeJSON").setAttribute("aria-selected","false");document.getElementById("importModeHTML").setAttribute("aria-selected","false");
     document.querySelector(".import-help").innerHTML="Формат: <code>[[БЛОК:Название]]</code> начинает новый блок-раздел, <code>[[/БЛОК]]</code> закрывает его. Текст между метками становится заметками. Пустые строки разделяют заметки. Вложенные метки создают вложенные уровни.";
@@ -1818,8 +1824,21 @@
     document.getElementById("btnApplyText").textContent=target?"СОЗДАТЬ ВЛОЖЕННЫЙ УРОВЕНЬ":"СОБРАТЬ СХЕМУ";
     textImportOverlay.classList.remove("hidden");updateImportStatus();setTimeout(()=>importTextEl.focus(),0);
   }
-  function closeTextImporter(){resetStructuredDiff();textImportOverlay.classList.add("hidden");state.textImportTargetId=null;state.textEditMode=false;state.textEditScheme=null;state.jsonImportMode=false;state.htmlImportMode=false;document.getElementById("btnInsertOpenTag").style.display="";document.getElementById("btnInsertCloseTag").style.display="";document.getElementById("btnInsertExample").style.display="";document.querySelector("#textImportDialog .import-subtitle").textContent="Вставь текст, отметь границы смысловых блоков и собери из них вложенную схему.";importNameEl.style.display="";window.dispatchEvent(new Event("ploskost:text-import-closed"));}
+  function closeTextImporter(){document.getElementById("jsonAppendOption").classList.add("hidden");document.getElementById("jsonAppendToCurrent").checked=false;resetStructuredDiff();textImportOverlay.classList.add("hidden");state.textImportTargetId=null;state.textEditMode=false;state.textEditScheme=null;state.jsonImportMode=false;state.htmlImportMode=false;document.getElementById("btnInsertOpenTag").style.display="";document.getElementById("btnInsertCloseTag").style.display="";document.getElementById("btnInsertExample").style.display="";document.querySelector("#textImportDialog .import-subtitle").textContent="Вставь текст, отметь границы смысловых блоков и собери из них вложенную схему.";importNameEl.style.display="";window.dispatchEvent(new Event("ploskost:text-import-closed"));}
   function insertAtCursor(value){const a=importTextEl.selectionStart,b=importTextEl.selectionEnd;importTextEl.setRangeText(value,a,b,"end");importTextEl.focus();updateImportStatus();}
+  function appendImportedScheme(target,incoming){
+    const existing=target.blocks||[],added=incoming.blocks||[];
+    if(!added.length&&!((incoming.connections||[]).length)&&!((incoming.strokes||[]).length))throw new Error("В JSON нет содержимого для добавления.");
+    let maxX=existing.length?Math.max(...existing.map(b=>(Number(b.x)||0)+(Number(b.w)||180))):0;
+    let minX=added.length?Math.min(...added.map(b=>Number(b.x)||0)):0;
+    let shiftX=existing.length?maxX+100-minX:0;
+    const minY=added.length?Math.min(...added.map(b=>Number(b.y)||0)):0;
+    const shiftY=added.length?Math.max(0,70-minY):0;
+    added.forEach(b=>{b.x=(Number(b.x)||0)+shiftX;b.y=(Number(b.y)||0)+shiftY;});
+    target.blocks=existing.concat(added);
+    target.connections=(target.connections||[]).concat(incoming.connections||[]);
+    target.strokes=(target.strokes||[]).concat((incoming.strokes||[]).map(st=>({...st,points:(st.points||[]).map(p=>({x:p.x+shiftX,y:p.y+shiftY}))})));
+  }
   function applyTextImport(){
     if(state.htmlImportMode){
       let imported;
@@ -1836,6 +1855,14 @@
       try{imported=parseJSONImport(importTextEl.value);}
       catch(err){updateJSONImportStatus();return;}
       const clones=imported.map(raw=>normalizeScheme(raw));
+      if(document.getElementById("jsonAppendToCurrent").checked){
+        const target=currentScheme();
+        if(!target){importStatusEl.className="error";importStatusEl.textContent="Открытая схема не найдена.";return;}
+        try{clones.forEach(clone=>appendImportedScheme(target,clone));}
+        catch(err){importStatusEl.className="error";importStatusEl.textContent=err.message;return;}
+        state.selectedIds={block:null,connection:null};state.multiSelectedIds=[];state.connectStart=null;
+        closeTextImporter();trackWorkspaceHistory();render();fitToContent();return;
+      }
       let lastId=null;
       clones.forEach(clone=>{state.schemes.push(clone);lastId=clone.id;});
       state.currentSchemeId=lastId;state.navPath=[];
