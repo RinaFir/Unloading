@@ -1846,7 +1846,8 @@
     return result;
   }
   function findAppendConflicts(target,incomingRaw){
-    const existing=collectSchemeIds(rootScheme());
+    const existing={blocks:new Set(),connections:new Set(),schemes:new Set(),strokes:new Set()};
+    state.schemes.forEach(scheme=>collectSchemeIds(scheme,true,existing));
     const incoming={blocks:new Set(),connections:new Set(),schemes:new Set(),strokes:new Set()};
     const conflicts=[];
     const visit=(scheme,isRoot=true)=>{
