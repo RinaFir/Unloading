@@ -28,7 +28,8 @@ function cleanSpecifier(raw) {
 
 function isExternal(value) {
   return !value || value.startsWith("#") || value.startsWith("//") ||
-    /^[a-z][a-z\d+.-]*:/i.test(value);
+    /^[a-z][a-z\d+.-]*:/i.test(value) ||
+    (!value.startsWith("./") && !value.startsWith("../") && !value.startsWith("/"));
 }
 
 function localReferences(file, source) {
