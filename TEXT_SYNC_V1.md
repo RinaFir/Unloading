@@ -1,3 +1,7 @@
+> **СТАТУС: ИСТОРИЧЕСКИЙ / НЕАКТУАЛЬНЫЙ МАТЕРИАЛ.** Этот документ относится к экспериментам и/или проектированию v12 и не описывает текущий рабочий редактор Ploskost. Актуальная реализация — [`ploskost_dorabotka_interactions_v11.html`](./ploskost_dorabotka_interactions_v11.html) в репозитории `RinaFir/Unloading`, ветка `main`. При проверке и изменении проекта ориентироваться на v11, а не на описанные ниже версии, интерфейсы или модули.
+
+---
+
 # Ploskost — conflict-aware text sync v1
 
 **Status:** domain-layer prototype on `ploskost/issue-7-text-sync`. The v11 HTML editor is not wired to this module yet.
