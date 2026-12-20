@@ -303,6 +303,9 @@
   #textDiffPanel .diff-empty{color:var(--text-dim)}
   @media(max-width:600px){#textDiffPanel{max-height:150px;font-size:9px}}
   .json-append-option{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font:500 13px/1.4 "Fira Code",monospace;cursor:pointer}.json-append-option input{width:18px;height:18px;accent-color:var(--accent);flex:none}
+  .json-placement-option{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font:500 12px/1.4 "Fira Code",monospace}
+  .json-placement-option select{min-width:0;max-width:68%;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:var(--text);font:11px/1.4 "Fira Code",monospace}
+  @media(max-width:600px){.json-placement-option{align-items:stretch;flex-direction:column;gap:6px}.json-placement-option select{max-width:none;width:100%;min-height:40px;font-size:12px}}
   #fileInput{display:none;}
   #btnStructuredText{border-color:var(--accent);color:var(--accent)}
   #btnTextSync{border-color:var(--teal);color:var(--teal)}
@@ -470,6 +473,13 @@
       <div class="import-head"><div><div class="import-title" id="importDialogTitle">ТЕКСТОВЫЙ РАЗБОР</div><div class="import-subtitle">Вставь текст, отметь границы смысловых блоков и собери из них вложенную схему.</div></div><button class="panel-toggle" id="btnCloseTextImport" title="Закрыть">×</button></div>
       <div class="import-mode-tabs" role="tablist" aria-label="Источник для схемы"><button type="button" id="importModeText" class="active" role="tab" aria-selected="true">Обычный текст</button><button type="button" id="importModeJSON" role="tab" aria-selected="false">JSON-код</button><button type="button" id="importModeHTML" role="tab" aria-selected="false">HTML</button></div>
       <label id="jsonAppendOption" class="json-append-option hidden"><input type="checkbox" id="jsonAppendToCurrent"> Добавить блоки в открытую схему, не создавая новую</label>
+  <label id="jsonPlacementOption" class="json-placement-option hidden">Размещение
+    <select id="jsonPlacementMode">
+      <option value="auto" selected>Автоматически: сдвигать, если нет связей</option>
+      <option value="never">Не сдвигать — сохранить координаты</option>
+      <option value="always">Всегда сдвигать, сохраняя взаимное расположение</option>
+    </select>
+  </label>
       <input id="importName" type="text" value="Схема из текста" aria-label="Название схемы или раздела">
       <div class="import-tools"><button id="btnInsertOpenTag">＋ Начало блока</button><button id="btnInsertCloseTag">－ Конец блока</button><button id="btnInsertExample">Вставить пример</button></div>
       <textarea id="importText" spellcheck="false" placeholder="Вставь сюда заметку, статью или любой текст.
@@ -1710,16 +1720,28 @@
     });
     return imported;
   }
+  function schemeHasAnyConnections(scheme){
+    if(!scheme||typeof scheme!=="object")return false;
+    if((scheme.connections||[]).length)return true;
+    return (scheme.blocks||[]).some(block=>block.childSchema&&schemeHasAnyConnections(block.childSchema));
+  }
+  function updateJSONAppendPlacementVisibility(){
+    const enabled=state.jsonImportMode&&document.getElementById("jsonAppendToCurrent").checked;
+    document.getElementById("jsonPlacementOption").classList.toggle("hidden",!enabled);
+  }
   function updateJSONImportStatus(){
     try{
       const imported=parseJSONImport(importTextEl.value);
       const count=imported.reduce((n,s)=>n+(s.blocks||[]).length,0);
       if(state.jsonImportMode&&document.getElementById("jsonAppendToCurrent")?.checked){
         const conflicts=findAppendConflicts(currentScheme(),imported);
+        const mode=document.getElementById("jsonPlacementMode").value;
+        const hasConnections=imported.some(schemeHasAnyConnections);
+        const placement=mode==="never"?"координаты будут сохранены":mode==="always"?"фрагмент будет сдвинут целиком":hasConnections?"есть связи — исходные координаты будут сохранены":"связей нет — блоки будут сдвинуты при необходимости";
         importStatusEl.className=conflicts.length?"error":"good";
         importStatusEl.textContent=conflicts.length
           ?"Конфликты ID — вставка заблокирована: "+conflicts.slice(0,8).join("; ")+(conflicts.length>8?"; и ещё "+(conflicts.length-8):"")
-          :"JSON готов к добавлению без изменения ID и координат. Схем — "+imported.length+", блоков — "+count+".";
+          :"JSON готов к добавлению без изменения ID и координат. Размещение: "+placement+". Схем — "+imported.length+", блоков — "+count+".";
       }else{
         importStatusEl.className="good";
         importStatusEl.textContent="JSON корректен: схем — "+imported.length+", блоков верхнего уровня — "+count+". Можно собирать.";
@@ -1807,6 +1829,8 @@
     openTextImporter(null);
     document.getElementById("jsonAppendOption").classList.remove("hidden");
     document.getElementById("jsonAppendToCurrent").checked=false;
+    document.getElementById("jsonPlacementOption").classList.add("hidden");
+    document.getElementById("jsonPlacementMode").value="auto";
     state.jsonImportMode=true;state.htmlImportMode=false;state.textEditMode=false;state.textImportTargetId=null;
     document.getElementById("importModeText").classList.remove("active");document.getElementById("importModeJSON").classList.add("active");document.getElementById("importModeHTML").classList.remove("active");document.getElementById("importModeText").setAttribute("aria-selected","false");document.getElementById("importModeJSON").setAttribute("aria-selected","true");document.getElementById("importModeHTML").setAttribute("aria-selected","false");
     importNameEl.style.display="none";importTextEl.value="";
@@ -1898,6 +1922,32 @@
     target.connections=(target.connections||[]).concat(incoming.connections||[]);
     target.strokes=(target.strokes||[]).concat(incoming.strokes||[]);
   }
+  function shiftAppendedBlocksToFreeSpace(target,insertedIds){
+    const inserted=new Set(insertedIds);
+    const incomingEls=target.blocks.filter(block=>inserted.has(block.id)).map(block=>document.getElementById("block-"+block.id)).filter(Boolean);
+    const existingEls=target.blocks.filter(block=>!inserted.has(block.id)).map(block=>document.getElementById("block-"+block.id)).filter(Boolean);
+    if(!incomingEls.length||!existingEls.length)return {dx:0,dy:0};
+    const bounds=elements=>{
+      const left=Math.min(...elements.map(el=>el.offsetLeft));
+      const top=Math.min(...elements.map(el=>el.offsetTop));
+      const right=Math.max(...elements.map(el=>el.offsetLeft+el.offsetWidth));
+      const bottom=Math.max(...elements.map(el=>el.offsetTop+el.offsetHeight));
+      return {left,top,right,bottom};
+    };
+    const a=bounds(incomingEls),b=bounds(existingEls),gap=48;
+    const separated=a.right+gap<=b.left||a.left-gap>=b.right||a.bottom+gap<=b.top||a.top-gap>=b.bottom;
+    if(separated)return {dx:0,dy:0};
+    const candidates=[
+      {dx:b.right+gap-a.left,dy:0},
+      {dx:b.left-gap-a.right,dy:0},
+      {dx:0,dy:b.bottom+gap-a.top},
+      {dx:0,dy:b.top-gap-a.bottom}
+    ];
+    candidates.sort((one,two)=>Math.abs(one.dx)+Math.abs(one.dy)-(Math.abs(two.dx)+Math.abs(two.dy)));
+    const shift=candidates[0];
+    target.blocks.filter(block=>inserted.has(block.id)).forEach(block=>{block.x+=shift.dx;block.y+=shift.dy;});
+    return shift;
+  }
   function applyTextImport(){
     if(state.htmlImportMode){
       let imported;
@@ -1923,11 +1973,17 @@
           return;
         }
         const historyBefore=historySnapshot();
+        const placementMode=document.getElementById("jsonPlacementMode").value;
+        const hasConnections=imported.some(schemeHasAnyConnections);
+        const shouldShift=placementMode==="always"||(placementMode==="auto"&&!hasConnections);
+        const insertedIds=imported.flatMap(raw=>(raw.blocks||[]).map(block=>String(block.id)));
         try{
           imported.map(raw=>normalizeScheme(raw,{preserveIds:true})).forEach(clone=>appendImportedScheme(target,clone));
         }catch(err){importStatusEl.className="error";importStatusEl.textContent=err.message;return;}
         state.selectedIds={block:null,connection:null};state.multiSelectedIds=[];state.connectStart=null;
-        closeTextImporter();commitWorkspaceHistory(historyBefore);render();fitToContent();return;
+        closeTextImporter();render();
+        if(shouldShift){shiftAppendedBlocksToFreeSpace(target,insertedIds);render();}
+        commitWorkspaceHistory(historyBefore);fitToContent();return;
       }
       const clones=imported.map(raw=>normalizeScheme(raw));
       let lastId=null;
@@ -2346,7 +2402,7 @@
   document.getElementById("btnCloseTextImport").addEventListener("click",closeTextImporter);
   document.getElementById("btnCancelTextImport").addEventListener("click",closeTextImporter);
   document.getElementById("btnApplyText").addEventListener("click",applyTextImport);
-  importTextEl.addEventListener("input",()=>state.htmlImportMode?updateHTMLImportStatus():state.jsonImportMode?updateJSONImportStatus():state.textEditMode?updateStructuredTextStatus():updateImportStatus());document.getElementById("jsonAppendToCurrent").addEventListener("change",updateJSONImportStatus);importNameEl.addEventListener("input",()=>state.textEditMode?updateStructuredTextStatus():updateImportStatus());
+  importTextEl.addEventListener("input",()=>state.htmlImportMode?updateHTMLImportStatus():state.jsonImportMode?updateJSONImportStatus():state.textEditMode?updateStructuredTextStatus():updateImportStatus());document.getElementById("jsonAppendToCurrent").addEventListener("change",()=>{updateJSONAppendPlacementVisibility();updateJSONImportStatus();});document.getElementById("jsonPlacementMode").addEventListener("change",updateJSONImportStatus);importNameEl.addEventListener("input",()=>state.textEditMode?updateStructuredTextStatus():updateImportStatus());
   document.getElementById("btnInsertOpenTag").addEventListener("click",()=>insertAtCursor("[[БЛОК:"+(importNameEl.value.trim()||"Новый блок")+"]]\n"));
   document.getElementById("btnInsertCloseTag").addEventListener("click",()=>insertAtCursor("\n[[/БЛОК]]\n"));
   document.getElementById("btnInsertExample").addEventListener("click",()=>{
