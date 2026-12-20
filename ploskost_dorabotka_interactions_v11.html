@@ -1845,6 +1845,7 @@
   }
   function openTextImporter(targetBlockId){
     document.getElementById("jsonAppendOption").classList.add("hidden");
+    document.getElementById("jsonPlacementOption").classList.add("hidden");
     document.getElementById("jsonAppendToCurrent").checked=false;
     resetStructuredDiff();state.textEditMode=false;state.textEditScheme=null;state.jsonImportMode=false;state.htmlImportMode=false;
     document.getElementById("importModeText").classList.add("active");document.getElementById("importModeJSON").classList.remove("active");document.getElementById("importModeHTML").classList.remove("active");document.getElementById("importModeText").setAttribute("aria-selected","true");document.getElementById("importModeJSON").setAttribute("aria-selected","false");document.getElementById("importModeHTML").setAttribute("aria-selected","false");
