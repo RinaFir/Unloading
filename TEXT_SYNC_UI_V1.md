@@ -1,31 +1,32 @@
-> **СТАТУС: ИСТОРИЧЕСКИЙ / НЕАКТУАЛЬНЫЙ МАТЕРИАЛ.** Этот документ относится к экспериментам и/или проектированию v12 и не описывает текущий рабочий редактор Ploskost. Актуальная реализация — [`ploskost_dorabotka_interactions_v11.html`](./ploskost_dorabotka_interactions_v11.html) в репозитории `RinaFir/Unloading`, ветка `main`. При проверке и изменении проекта ориентироваться на v11, а не на описанные ниже версии, интерфейсы или модули.
+# Синхронизация текста и схемы v11
 
----
+**Статус:** активная функция текущего редактора v11. Модуль `text_sync_ui_v1.mjs` подключён непосредственно в `ploskost_dorabotka_interactions_v11.html`.
 
-# Text Sync UI v1
+## Подключение и зависимости
+
+Точка подключения: внизу HTML v11 — `<script type="module" src="./text_sync_ui_v1.mjs"></script>`.
+
+Модуль импортирует `fromLegacyScheme` и `toLegacyScheme` из `core/model.mjs`, а также `analyzeTextSync`, `applyTextSyncPlan`, `createTextSyncBaseline` из `core/text-sync.mjs`. Эти файлы являются активными зависимостями v11. Остальные файлы каталога `core/` не следует автоматически считать частью v11.
+
+## Хранение baseline
+
+Ключ localStorage:
+`ploskost:text-sync:v1:<rootSchemaId>:<schemaId>`.
+
+Baseline связан с корневой схемой, активной схемой и её родителем. Если подходящий baseline найден, он восстанавливается; иначе создаётся из текущей модели и сохраняется в localStorage при доступном хранилище.
 
 ## Назначение
 
-`tools/ploskost/text_sync_ui_v1.mjs` connects the conflict-aware text-sync core to the v11 editor without replacing the existing recursive structure editor.
+Синхронизация позволяет редактировать текстовое представление выбранного уровня схемы, сопоставлять текстовые и модельные изменения, выявлять конфликты и применять выбранное решение, не теряя без явного решения существующие ID и размещение блоков.
 
-## Как пользоваться
+## Формат текстового представления
 
-1. Open a scheme in the v11 editor and navigate to the level to synchronize.
-2. Select **Синхронизация**. The editor opens the last agreed text baseline for that root/level.
-3. Edit anchored paragraphs. The panel shows text-side changes, model-side changes and conflicts separately.
-4. Choose **Применить текст**, **Оставить модель** or a manual merge for every conflict.
-5. Confirm deletions explicitly, then apply. The editor replaces the legacy scheme from the canonical result and refreshes the baseline.
+- Заголовок схемы: `[[СХЕМА:...|id=...]]`.
+- Якорь блока: `<!--ploskost:block id=...-->`.
+- Директивы связей: `[[СВЯЗЬ:...]]`.
 
-The baseline is stored in browser `localStorage` under a key containing the root and active schema IDs. Existing IDs and view placements are retained; newly created notes are placed below the current blocks.
+Подробная логика baseline, разбора, анализа и применения находится в `core/text-sync.mjs`; UI и взаимодействия — в `text_sync_ui_v1.mjs`.
 
-## Scope and safety
+## Ограничения проверки
 
-- Synchronization is scoped to direct note siblings and relationships in the active schema. Container blocks and nested schema bodies remain in the existing **Текст ↔ структура** editor; they are not flattened or deleted by this UI.
-- Text and model are compared against the last agreed baseline. Divergent edits require an explicit side choice or manual text merge.
-- Deleting a note or relationship from the text requires a separate confirmation.
-- Legacy `[[БЛОК:...]]` note markers remain readable by the core parser. Container markers are intentionally out of scope for this flat-level synchronizer.
-- If browser storage is unavailable, synchronization still works for the open session, but the baseline cannot survive closing/reloading the editor.
-
-## Automated coverage
-
-`node --test tools/ploskost/core/text-sync-ui.test.mjs` covers baseline persistence, text-only/model-only changes, conflict choices, confirmed deletion and dangling-link cleanup, deterministic IDs, placement of new notes, and nested-level scoping.
+Факт подключения подтверждён исходным HTML. Это не заменяет браузерную проверку полного цикла редактирования и разрешения конфликтов. Сценарии с удалением, ручным объединением, восстановлением baseline и добавлением блоков нужно проверять отдельно.
