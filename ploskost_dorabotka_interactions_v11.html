@@ -576,6 +576,7 @@
   function historySnapshot(){return JSON.stringify({schemes:state.schemes,currentSchemeId:state.currentSchemeId,navPath:state.navPath});}
   function updateHistoryButtons(){const u=document.getElementById("btnUndo"),r=document.getElementById("btnRedo");if(u)u.disabled=!undoStack.length;if(r)r.disabled=!redoStack.length;}
   function trackWorkspaceHistory(){if(historyApplying)return;const next=historySnapshot();if(!lastHistorySnapshot){lastHistorySnapshot=next;return;}if(next===lastHistorySnapshot)return;undoStack.push(lastHistorySnapshot);if(undoStack.length>HISTORY_LIMIT)undoStack.shift();redoStack.length=0;lastHistorySnapshot=next;updateHistoryButtons();}
+  function commitWorkspaceHistory(beforeSnapshot){if(historyApplying)return;const next=historySnapshot();if(next===beforeSnapshot)return;undoStack.push(beforeSnapshot);if(undoStack.length>HISTORY_LIMIT)undoStack.shift();redoStack.length=0;lastHistorySnapshot=next;updateHistoryButtons();}
   function applyHistorySnapshot(snapshot){historyApplying=true;const data=JSON.parse(snapshot);state.schemes=data.schemes;state.currentSchemeId=data.currentSchemeId;state.navPath=data.navPath||[];state.selectedIds={block:null,connection:null};state.multiSelectedIds=[];state.connectStart=null;lastHistorySnapshot=historySnapshot();historyApplying=false;render();fitToContent();persistWorkspaceNow();updateHistoryButtons();}
   function undoWorkspace(){if(!undoStack.length)return;redoStack.push(historySnapshot());applyHistorySnapshot(undoStack.pop());}
   function redoWorkspace(){if(!redoStack.length)return;undoStack.push(historySnapshot());applyHistorySnapshot(redoStack.pop());}
@@ -1921,11 +1922,12 @@
           importStatusEl.textContent="Вставка отменена. Конфликты ID: "+conflicts.join("; ");
           return;
         }
+        const historyBefore=historySnapshot();
         try{
           imported.map(raw=>normalizeScheme(raw,{preserveIds:true})).forEach(clone=>appendImportedScheme(target,clone));
         }catch(err){importStatusEl.className="error";importStatusEl.textContent=err.message;return;}
         state.selectedIds={block:null,connection:null};state.multiSelectedIds=[];state.connectStart=null;
-        closeTextImporter();trackWorkspaceHistory();render();fitToContent();return;
+        closeTextImporter();commitWorkspaceHistory(historyBefore);render();fitToContent();return;
       }
       const clones=imported.map(raw=>normalizeScheme(raw));
       let lastId=null;
