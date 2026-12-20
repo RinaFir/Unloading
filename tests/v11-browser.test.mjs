@@ -93,13 +93,10 @@ function collectModelProblems(root) {
     }
   }
 
-  if (!root || !Array.isArray(root.schemes) || root.schemes.length === 0) {
-    return ["Рабочее пространство не содержит схем"];
+  if (!root || typeof root !== "object" || !root.id) {
+    return ["Публичный API не вернул корневую схему"];
   }
-  for (const scheme of root.schemes) visit(scheme, scheme.name || scheme.id);
-  if (!root.schemes.some((scheme) => scheme.id === root.currentSchemeId)) {
-    problems.push("currentSchemeId указывает на отсутствующую схему");
-  }
+  visit(root, root.name || root.id);
   return problems;
 }
 
