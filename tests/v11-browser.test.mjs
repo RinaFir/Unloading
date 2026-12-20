@@ -319,6 +319,60 @@ test("v11: добавление JSON сохраняет ID, координаты
   await context.close();
 });
 
+test("v11: режим размещения JSON-фрагмента сдвигает только по выбранному правилу", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(origin + ENTRY);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.waitForFunction(() => !!window.ploskostEditor);
+  const viewport = page.locator("#viewport");
+  const bounds = await viewport.boundingBox();
+  await page.locator('[data-tool="add"]').click();
+  await page.mouse.click(bounds.x + 420, bounds.y + 280);
+  await page.locator("#blocksLayer > .block").last().locator(".block-text").fill("Существующий блок");
+  await page.waitForTimeout(220);
+  const existing = (await page.evaluate(() => window.ploskostEditor.getCurrentScheme())).blocks[0];
+
+  async function appendFragment(id, mode) {
+    const fragment = {
+      type: "whiteboard-scheme",
+      version: 1,
+      scheme: {
+        id: "wrapper-" + id,
+        name: "Фрагмент " + id,
+        blocks: [{ id, x: existing.x, y: existing.y, w: 220, h: 100, text: "Фрагмент " + id }],
+        connections: [],
+        strokes: []
+      }
+    };
+    await page.locator("#btnTextImport").click();
+    await page.locator("#importModeJSON").click();
+    await page.locator("#jsonAppendToCurrent").check();
+    await page.locator("#jsonPlacementMode").selectOption(mode);
+    await page.locator("#importText").fill(JSON.stringify(fragment));
+    await page.waitForFunction(() => document.querySelector("#importStatus")?.textContent.includes("JSON готов к добавлению"));
+    await page.locator("#btnApplyText").click();
+    await page.waitForTimeout(240);
+    return (await page.evaluate(() => window.ploskostEditor.getCurrentScheme())).blocks.find(block => block.id === id);
+  }
+
+  const shifted = await appendFragment("auto-shift-block", "auto");
+  assert.ok(shifted.x !== existing.x || shifted.y !== existing.y, "Автоматический режим не сдвинул фрагмент без связей");
+  const existingBox = await page.locator("#block-" + existing.id).boundingBox();
+  const shiftedBox = await page.locator("#block-auto-shift-block").boundingBox();
+  const overlaps = existingBox.x < shiftedBox.x + shiftedBox.width
+    && existingBox.x + existingBox.width > shiftedBox.x
+    && existingBox.y < shiftedBox.y + shiftedBox.height
+    && existingBox.y + existingBox.height > shiftedBox.y;
+  assert.equal(overlaps, false, "Автоматически сдвинутый блок всё ещё перекрывает существующий");
+
+  const preserved = await appendFragment("fixed-position-block", "never");
+  assert.deepEqual({ x: preserved.x, y: preserved.y }, { x: existing.x, y: existing.y }, "Режим «Не сдвигать» изменил координаты");
+  await assertIntegrity(page, "проверка режимов размещения JSON");
+  await context.close();
+});
+
 test("v11: страница оформления загружается без JavaScript-ошибок", async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
