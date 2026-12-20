@@ -2022,7 +2022,7 @@
     const blocks=(raw.blocks||[]).map((b,index)=>{
       const nid=preserveIds&&b.id?String(b.id):uid();idMap[b.id]=nid;
       const savedBackground=(b.style&&b.style.background)||b.color||PALETTE[0];
-      const background=legacyPalette.includes(savedBackground)?PALETTE[index%PALETTE.length]:savedBackground;
+      const background=!preserveIds&&legacyPalette.includes(savedBackground)?PALETTE[index%PALETTE.length]:savedBackground;
       const style=Object.assign({},DEFAULT_BLOCK_STYLE,b.style||{},{background});
       return {id:nid,x:+b.x||0,y:+b.y||0,w:+b.w||180,h:+b.h||84,text:b.text||"",color:background,kind:b.kind||(b.childSchema?"container":"note"),style,
         childSchema:b.childSchema?normalizeScheme(b.childSchema,options):null};
