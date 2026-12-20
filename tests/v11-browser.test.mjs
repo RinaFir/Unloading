@@ -201,6 +201,124 @@ test("v11: создание, связи, история, удаление и в�
   await context.close();
 });
 
+test("v11: добавление JSON сохраняет ID, координаты и внешние ссылки; конфликты блокируют вставку", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", (error) => pageErrors.push(error.stack || error.message));
+
+  await page.goto(origin + ENTRY);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.waitForFunction(() => !!window.ploskostEditor);
+  const viewport = page.locator("#viewport");
+  const bounds = await viewport.boundingBox();
+  await page.locator('[data-tool="add"]').click();
+  await page.mouse.click(bounds.x + 420, bounds.y + 280);
+  await page.locator("#blocksLayer > .block").last().locator(".block-text").fill("Уже существующий блок");
+  await page.waitForTimeout(240);
+  let model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
+  const existing = model.blocks[0];
+  const existingPosition = { x: existing.x, y: existing.y };
+
+  const fragment = {
+    type: "whiteboard-scheme",
+    version: 1,
+    scheme: {
+      id: "fragment-wrapper",
+      name: "Фрагмент",
+      blocks: [{
+        id: "fragment-block-1", x: 42, y: 53, w: 210, h: 100,
+        text: "Вставленный фрагмент", color: "#123456",
+        style: { background: "#123456" }
+      }],
+      connections: [{
+        id: "fragment-connection-1",
+        fromId: existing.id,
+        toId: "fragment-block-1",
+        fromSide: "right",
+        toSide: "left",
+        type: "one"
+      }],
+      strokes: []
+    }
+  };
+
+  await page.locator("#btnTextImport").click();
+  await page.locator("#importModeJSON").click();
+  await page.locator("#jsonAppendToCurrent").check();
+  await page.locator("#importText").fill(JSON.stringify(fragment));
+  await page.waitForFunction(() => document.querySelector("#importStatus")?.textContent.includes("без изменения ID и координат"));
+  await page.locator("#btnApplyText").click();
+  await page.waitForTimeout(260);
+
+  model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
+  assert.equal(model.blocks.length, 2, "Фрагмент не добавился в открытую схему");
+  const inserted = model.blocks.find((block) => block.id === "fragment-block-1");
+  assert.ok(inserted, "Исходный ID блока не сохранился");
+  assert.deepEqual({ x: inserted.x, y: inserted.y }, { x: 42, y: 53 }, "Координаты фрагмента были изменены");
+  assert.equal(inserted.style.background, "#123456", "Цвет блока изменился при вставке");
+  assert.deepEqual(
+    model.blocks.find((block) => block.id === existing.id) && {
+      x: model.blocks.find((block) => block.id === existing.id).x,
+      y: model.blocks.find((block) => block.id === existing.id).y
+    },
+    existingPosition,
+    "Положение существующего блока изменилось"
+  );
+  assert.equal(model.connections.length, 1, "Связь с существующим блоком не добавилась");
+  assert.equal(model.connections[0].id, "fragment-connection-1");
+  assert.equal(model.connections[0].fromId, existing.id, "Внешний fromId был переписан");
+  assert.equal(model.connections[0].toId, "fragment-block-1", "Внутренний toId был переписан");
+  await assertIntegrity(page, "добавление JSON-фрагмента");
+
+  await page.locator("#btnUndo").click();
+  await page.waitForTimeout(240);
+  model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
+  assert.equal(model.blocks.length, 1, "Undo не отменил вставку фрагмента");
+  assert.equal(model.connections.length, 0, "Undo не удалил связь фрагмента");
+  await page.locator("#btnRedo").click();
+  await page.waitForTimeout(240);
+  model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
+  assert.equal(model.blocks.length, 2, "Redo не восстановил вставку фрагмента");
+  assert.equal(model.connections.length, 1, "Redo не восстановил связь фрагмента");
+
+  const conflict = {
+    type: "whiteboard-scheme",
+    version: 1,
+    scheme: {
+      name: "Конфликт",
+      blocks: [{ id: existing.id, x: 900, y: 900, w: 180, h: 84, text: "Дубликат" }],
+      connections: [],
+      strokes: []
+    }
+  };
+  await page.locator("#btnTextImport").click();
+  await page.locator("#importModeJSON").click();
+  await page.locator("#jsonAppendToCurrent").check();
+  await page.locator("#importText").fill(JSON.stringify(conflict));
+  await page.waitForFunction(() => document.querySelector("#importStatus")?.textContent.includes("Конфликты ID"));
+  await page.locator("#btnApplyText").click();
+  model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
+  assert.equal(model.blocks.length, 2, "При конфликте ID фрагмент всё же был вставлен");
+  assert.match(await page.locator("#importStatus").innerText(), /Вставка отменена/);
+  await page.locator("#btnCancelTextImport").click();
+
+  await page.waitForFunction(() => {
+    const saved = JSON.parse(localStorage.getItem("ploskost.workspace.v1") || "null");
+    return saved?.schemes?.some((scheme) => scheme.blocks.some((block) => block.id === "fragment-block-1")
+      && scheme.connections.some((connection) => connection.id === "fragment-connection-1"));
+  });
+  await page.reload();
+  await page.waitForFunction(() => !!window.ploskostEditor);
+  model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
+  assert.ok(model.blocks.some((block) => block.id === "fragment-block-1"), "После перезагрузки потерялся ID добавленного блока");
+  assert.ok(model.connections.some((connection) => connection.id === "fragment-connection-1"), "После перезагрузки потерялся ID добавленной связи");
+  await assertIntegrity(page, "сохранение JSON-фрагмента");
+  assert.deepEqual(pageErrors, [], "В браузере возникли необработанные JavaScript-ошибки");
+  await context.close();
+});
+
 test("v11: страница оформления загружается без JavaScript-ошибок", async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
