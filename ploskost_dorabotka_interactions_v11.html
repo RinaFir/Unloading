@@ -2041,7 +2041,13 @@
       event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
       session.placed=true;moveTo(screenToWorld(event.clientX,event.clientY));
     };
-    const cleanup=()=>{viewport.removeEventListener("pointermove",onMove,true);viewport.removeEventListener("pointerdown",onDown,true);preview.remove();controls.remove();jsonPlacementSession=null;};
+    const cleanup=()=>{
+      viewport.removeEventListener("pointermove",onMove,true);viewport.removeEventListener("pointerdown",onDown,true);
+      window.removeEventListener("keydown",onKeyDown,true);
+      preview.remove();controls.remove();jsonPlacementSession=null;
+    };
+    const onKeyDown=event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();cleanup();}};
+    window.addEventListener("keydown",onKeyDown,true);
     cancel.addEventListener("click",cleanup);
     confirm.addEventListener("click",()=>{
       if(!session.placed||session.collisions>0)return;
