@@ -7,7 +7,10 @@ const analyzeScopes = eslintScopeModule.analyze || eslintScopeModule.default?.an
 
 const ROOT = process.cwd();
 const ENTRY = "ploskost_dorabotka_interactions_v11.html";
-const ACTIVE_SOURCES = new Set([\n  ENTRY, "appearance.html", "appearance_themes.js", "appearance_runtime.js",\n  "text_sync_ui_v1.mjs", "core/model.mjs", "core/text-sync.mjs"\n]);
+const ACTIVE_SOURCES = new Set([
+  ENTRY, "appearance.html", "appearance_themes.js", "appearance_runtime.js",
+  "text_sync_ui_v1.mjs", "core/model.mjs", "core/text-sync.mjs"
+]);
 const EXTENSIONS = new Set([".js", ".mjs", ".html"]);
 const SKIP = new Set([".git", "node_modules"]);
 const normalize = p => p.split(path.sep).join("/");
