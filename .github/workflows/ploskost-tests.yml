@@ -10,7 +10,7 @@ on:
       - "*.mjs"
       - "*.html"
       - "*.js"
-      - "tests/**"
+      - "tests/**"\n      - "tools/**"
       - ".github/workflows/ploskost-tests.yml"
   pull_request:
     branches:
