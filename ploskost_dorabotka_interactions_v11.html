@@ -2028,7 +2028,21 @@
     actions.append(cancel,confirm);controls.append(message,actions);viewport.appendChild(controls);
     const session={target,normalized,remapped,historyBefore,preview,controls,message,minX,minY,maxX,maxY,dx:0,dy:0,placed:false};
     jsonPlacementSession=session;
-    const moveTo=point=>{session.dx=point.x-(minX+maxX)/2;session.dy=point.y-(minY+maxY)/2;preview.style.transform="translate("+session.dx+"px,"+session.dy+"px)";};
+    const updateCollisionState=()=>{
+      let collisions=0;
+      incomingBlocks.forEach(block=>{
+        const left=block.x+session.dx,top=block.y+session.dy,right=left+(block.w||220),bottom=top+(block.h||90);
+        if(target.blocks.some(existing=>{
+          const ex=existing.x,ey=existing.y,er=ex+(existing.w||220),eb=ey+(existing.h||90);
+          return left<er&&right>ex&&top<eb&&bottom>ey;
+        }))collisions++;
+      });
+      session.collisions=collisions;
+      confirm.disabled=!session.placed||collisions>0;
+      if(collisions>0)message.textContent="Предпросмотр пересекается с "+collisions+" существующими блоками. Выбери другое место.";
+      else if(session.placed)message.textContent="Место свободно. Нажми в другом месте, чтобы передвинуть фрагмент, или подтверди вставку.";
+    };
+    const moveTo=point=>{session.dx=point.x-(minX+maxX)/2;session.dy=point.y-(minY+maxY)/2;preview.style.transform="translate("+session.dx+"px,"+session.dy+"px)";updateCollisionState();};
     const r=viewport.getBoundingClientRect();moveTo(screenToWorld(r.left+r.width/2,r.top+r.height/2));
     const onMove=event=>{
       if(jsonPlacementSession!==session||session.placed||event.target?.closest?.("#jsonPlacementControls"))return;
@@ -2037,13 +2051,12 @@
     const onDown=event=>{
       if(jsonPlacementSession!==session||event.button!==0||event.target?.closest?.("#jsonPlacementControls"))return;
       event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-      moveTo(screenToWorld(event.clientX,event.clientY));session.placed=true;confirm.disabled=false;
-      message.textContent="Место выбрано. Нажми в другом месте, чтобы передвинуть фрагмент, или подтверди вставку.";
+      session.placed=true;moveTo(screenToWorld(event.clientX,event.clientY));
     };
     const cleanup=()=>{viewport.removeEventListener("pointermove",onMove,true);viewport.removeEventListener("pointerdown",onDown,true);preview.remove();controls.remove();jsonPlacementSession=null;};
     cancel.addEventListener("click",cleanup);
     confirm.addEventListener("click",()=>{
-      if(!session.placed)return;
+      if(!session.placed||session.collisions>0)return;
       const before=session.historyBefore;
       session.normalized.forEach(scheme=>(scheme.blocks||[]).forEach(block=>{block.x+=session.dx;block.y+=session.dy;}));
       try{session.normalized.forEach(scheme=>appendImportedScheme(session.target,scheme));}
