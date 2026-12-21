@@ -1945,12 +1945,15 @@
     };
     clone.forEach(scheme=>visit(scheme,true));
     // Переписываем только ссылки на блоки, которые были частью вставляемого фрагмента.
-    clone.forEach(scheme=>{
+    const rewriteBlockReferences=scheme=>{
+      if(!scheme||typeof scheme!=="object")return;
       (scheme.connections||[]).forEach(connection=>{
         if(maps.blocks.has(String(connection.fromId)))connection.fromId=maps.blocks.get(String(connection.fromId));
         if(maps.blocks.has(String(connection.toId)))connection.toId=maps.blocks.get(String(connection.toId));
       });
-    });
+      (scheme.blocks||[]).forEach(block=>{if(block.childSchema)rewriteBlockReferences(block.childSchema);});
+    };
+    clone.forEach(rewriteBlockReferences);
     return {schemes:clone,remapped};
   }
   function appendImportedScheme(target,incoming){
