@@ -46,7 +46,7 @@ function collectFunctions(ast, sourceName) {
   const nodes = [];
   walk.fullAncestor(ast, (node, _state, ancestors) => {
     if (/FunctionDeclaration|FunctionExpression|ArrowFunctionExpression/.test(node.type)) {
-      const parent = ancestors.at(-2);
+      const parent = ancestors.at(-1);
       let labelNode = node;
       if (parent?.type === "VariableDeclarator") labelNode = parent;
       else if (parent?.type === "Property" || parent?.type === "MethodDefinition") labelNode = parent;
