@@ -10,7 +10,8 @@ on:
       - "*.mjs"
       - "*.html"
       - "*.js"
-      - "tests/**"\n      - "tools/**"
+      - "tests/**"
+      - "tools/**"
       - ".github/workflows/ploskost-tests.yml"
   pull_request:
     branches:
@@ -21,11 +22,14 @@ on:
       - "*.html"
       - "*.js"
       - "tests/**"
+      - "tools/**"
       - ".github/workflows/ploskost-tests.yml"
 
 jobs:
   node-tests:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,6 +50,14 @@ jobs:
           node tools/analyze-function-calls.mjs --write
           test -s function-call-graph.md
           grep -q "## Разрешённые связи вызовов" function-call-graph.md
+      - name: Зафиксировать обновлённую карту вызовов
+        run: |
+          if git diff --quiet -- function-call-graph.md; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add function-call-graph.md
+          git commit -m "Обновить карту вызовов функций [skip ci]"
+          git push
       - name: Сохранить отчёт карты вызовов
         uses: actions/upload-artifact@v4
         with:
