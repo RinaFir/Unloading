@@ -306,6 +306,16 @@
   .json-placement-option{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font:500 12px/1.4 "Fira Code",monospace}
   .json-placement-option select{min-width:0;max-width:68%;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:var(--text);font:11px/1.4 "Fira Code",monospace}
   @media(max-width:600px){.json-placement-option{align-items:stretch;flex-direction:column;gap:6px}.json-placement-option select{max-width:none;width:100%;min-height:40px;font-size:12px}}
+  #jsonPlacementPreviewLayer{position:absolute;left:0;top:0;z-index:30;pointer-events:none}
+  #jsonPlacementPreviewLayer .json-preview-lines{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible}
+  #jsonPlacementPreviewLayer .json-preview-block{position:absolute;opacity:.78;outline:2px dashed var(--accent);outline-offset:3px;box-shadow:0 0 0 5px rgba(128,174,224,.12);pointer-events:none}
+  #jsonPlacementControls{position:absolute;z-index:90;left:50%;bottom:18px;transform:translateX(-50%);width:min(680px,calc(100% - 24px));display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--panel);border:1px solid var(--accent);box-shadow:0 12px 40px rgba(0,0,0,.5);color:var(--text);font:12px/1.45 'Fira Code',monospace}
+  #jsonPlacementControls .json-placement-message{flex:1;min-width:0}
+  #jsonPlacementControls .json-placement-actions{display:flex;gap:8px;flex:none}
+  #jsonPlacementControls button{min-height:40px;padding:8px 12px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font:11px 'Fira Code',monospace;cursor:pointer}
+  #jsonPlacementControls #jsonPlacementConfirm{border-color:var(--accent);background:var(--accent-dim);color:var(--text)}
+  #jsonPlacementControls #jsonPlacementConfirm:disabled{opacity:.4;cursor:not-allowed}
+  @media(max-width:600px){#jsonPlacementControls{bottom:8px;align-items:stretch;flex-direction:column;gap:8px;padding:10px;font-size:11px}#jsonPlacementControls .json-placement-actions{display:grid;grid-template-columns:1fr 1fr}#jsonPlacementControls button{min-height:44px;font-size:11px}}
   #fileInput{display:none;}
   #btnStructuredText{border-color:var(--accent);color:var(--accent)}
   #btnTextSync{border-color:var(--teal);color:var(--teal)}
@@ -473,13 +483,9 @@
       <div class="import-head"><div><div class="import-title" id="importDialogTitle">ТЕКСТОВЫЙ РАЗБОР</div><div class="import-subtitle">Вставь текст, отметь границы смысловых блоков и собери из них вложенную схему.</div></div><button class="panel-toggle" id="btnCloseTextImport" title="Закрыть">×</button></div>
       <div class="import-mode-tabs" role="tablist" aria-label="Источник для схемы"><button type="button" id="importModeText" class="active" role="tab" aria-selected="true">Обычный текст</button><button type="button" id="importModeJSON" role="tab" aria-selected="false">JSON-код</button><button type="button" id="importModeHTML" role="tab" aria-selected="false">HTML</button></div>
       <label id="jsonAppendOption" class="json-append-option hidden"><input type="checkbox" id="jsonAppendToCurrent"> Создать отдельную схему вместо добавления в открытую</label>
-  <label id="jsonPlacementOption" class="json-placement-option hidden">Размещение
-    <select id="jsonPlacementMode">
-      <option value="auto" selected>Автоматически: сдвигать, если нет связей</option>
-      <option value="never">Не сдвигать — сохранить координаты</option>
-      <option value="always">Всегда сдвигать, сохраняя взаимное расположение</option>
-    </select>
-  </label>
+  <div id="jsonPlacementOption" class="json-placement-option hidden">Размещение фрагмента
+    <span>После сборки появится предпросмотр. Место выберешь прямо на плоскости.</span>
+  </div>
       <input id="importName" type="text" value="Схема из текста" aria-label="Название схемы или раздела">
       <div class="import-tools"><button id="btnInsertOpenTag">＋ Начало блока</button><button id="btnInsertCloseTag">－ Конец блока</button><button id="btnInsertExample">Вставить пример</button></div>
       <textarea id="importText" spellcheck="false" placeholder="Вставь сюда заметку, статью или любой текст.
@@ -644,6 +650,7 @@
   const world = document.getElementById("world");
   const dotgrid = document.getElementById("dotgrid");
   const blocksLayer = document.getElementById("blocksLayer");
+  let jsonPlacementSession = null;
   const connGroup = document.getElementById("connGroup");
   const strokesGroup = document.getElementById("strokesGroup");
   const tabsEl = document.getElementById("tabs");
@@ -1988,6 +1995,66 @@
     target.blocks.filter(block=>inserted.has(block.id)).forEach(block=>{block.x+=shift.dx;block.y+=shift.dy;});
     return shift;
   }
+  function startJSONPlacement(target, imported, remapped, historyBefore){
+    const normalized=imported.map(raw=>normalizeScheme(raw,{preserveIds:true}));
+    const incomingBlocks=normalized.flatMap(scheme=>scheme.blocks||[]);
+    if(!incomingBlocks.length){importStatusEl.className="error";importStatusEl.textContent="В фрагменте нет блоков для размещения.";return;}
+    const minX=Math.min(...incomingBlocks.map(block=>Number(block.x)||0));
+    const minY=Math.min(...incomingBlocks.map(block=>Number(block.y)||0));
+    const maxX=Math.max(...incomingBlocks.map(block=>(Number(block.x)||0)+(Number(block.w)||220)));
+    const maxY=Math.max(...incomingBlocks.map(block=>(Number(block.y)||0)+(Number(block.h)||90)));
+    const preview=document.createElement("div");preview.id="jsonPlacementPreviewLayer";
+    const lineSvg=document.createElementNS(SVGNS,"svg");lineSvg.setAttribute("class","json-preview-lines");preview.appendChild(lineSvg);
+    const allBlocks=[...target.blocks,...incomingBlocks],byId=new Map(allBlocks.map(block=>[String(block.id),block]));
+    normalized.forEach(scheme=>(scheme.connections||[]).forEach(connection=>{
+      const from=byId.get(String(connection.fromId)),to=byId.get(String(connection.toId));if(!from||!to)return;
+      const path=document.createElementNS(SVGNS,"path");
+      path.setAttribute("d","M "+(from.x+(from.w||220)/2)+" "+(from.y+(from.h||90)/2)+" L "+(to.x+(to.w||220)/2)+" "+(to.y+(to.h||90)/2));
+      path.setAttribute("fill","none");path.setAttribute("stroke",connection.color||"var(--arrow)");path.setAttribute("stroke-width","2");path.setAttribute("stroke-dasharray","7 5");lineSvg.appendChild(path);
+    }));
+    incomingBlocks.forEach(block=>{
+      const el=document.createElement("div");el.className="block json-preview-block";
+      el.style.left=(block.x-minX)+"px";el.style.top=(block.y-minY)+"px";
+      el.style.width=(block.w||220)+"px";el.style.minHeight=(block.h||90)+"px";
+      const text=document.createElement("div");text.className="block-text";text.textContent=block.text||"";el.appendChild(text);
+      applyBlockStyleToElement(block,el);preview.appendChild(el);
+    });
+    world.appendChild(preview);
+    const controls=document.createElement("div");controls.id="jsonPlacementControls";
+    const message=document.createElement("div");message.className="json-placement-message";
+    message.textContent="Предпросмотр фрагмента. Перемещай курсор или коснись нужного места на плоскости; нажми, чтобы закрепить расположение.";
+    const actions=document.createElement("div");actions.className="json-placement-actions";
+    const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Отмена";
+    const confirm=document.createElement("button");confirm.type="button";confirm.id="jsonPlacementConfirm";confirm.textContent="Вставить сюда";confirm.disabled=true;
+    actions.append(cancel,confirm);controls.append(message,actions);viewport.appendChild(controls);
+    const session={target,normalized,remapped,historyBefore,preview,controls,message,minX,minY,maxX,maxY,dx:0,dy:0,placed:false};
+    jsonPlacementSession=session;
+    const moveTo=point=>{session.dx=point.x-(minX+maxX)/2;session.dy=point.y-(minY+maxY)/2;preview.style.transform="translate("+session.dx+"px,"+session.dy+"px)";};
+    const r=viewport.getBoundingClientRect();moveTo(screenToWorld(r.left+r.width/2,r.top+r.height/2));
+    const onMove=event=>{
+      if(jsonPlacementSession!==session||session.placed||event.target?.closest?.("#jsonPlacementControls"))return;
+      moveTo(screenToWorld(event.clientX,event.clientY));
+    };
+    const onDown=event=>{
+      if(jsonPlacementSession!==session||event.button!==0||event.target?.closest?.("#jsonPlacementControls"))return;
+      event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+      moveTo(screenToWorld(event.clientX,event.clientY));session.placed=true;confirm.disabled=false;
+      message.textContent="Место выбрано. Нажми в другом месте, чтобы передвинуть фрагмент, или подтверди вставку.";
+    };
+    const cleanup=()=>{viewport.removeEventListener("pointermove",onMove,true);viewport.removeEventListener("pointerdown",onDown,true);preview.remove();controls.remove();jsonPlacementSession=null;};
+    cancel.addEventListener("click",cleanup);
+    confirm.addEventListener("click",()=>{
+      if(!session.placed)return;
+      const before=session.historyBefore;
+      session.normalized.forEach(scheme=>(scheme.blocks||[]).forEach(block=>{block.x+=session.dx;block.y+=session.dy;}));
+      try{session.normalized.forEach(scheme=>appendImportedScheme(session.target,scheme));}
+      catch(error){message.textContent=error.message;return;}
+      cleanup();state.selectedIds={block:null,connection:null};state.multiSelectedIds=[];state.connectStart=null;
+      render();commitWorkspaceHistory(before);persistWorkspaceNow();
+      if(session.remapped.length)console.info("Ploskost: заменены конфликтующие ID",session.remapped);
+    });
+    viewport.addEventListener("pointermove",onMove,true);viewport.addEventListener("pointerdown",onDown,true);
+  }
   function applyTextImport(){
     if(state.htmlImportMode){
       let imported;
@@ -2013,24 +2080,9 @@
           return;
         }
         const prepared=remapAppendConflictingIds(imported);
-        imported=prepared.schemes;
         const historyBefore=historySnapshot();
-        const placementMode=document.getElementById("jsonPlacementMode").value;
-        const hasConnections=imported.some(schemeHasAnyConnections);
-        const shouldShift=placementMode==="always"||(placementMode==="auto"&&!hasConnections);
-        const insertedIds=imported.flatMap(raw=>(raw.blocks||[]).map(block=>String(block.id)));
-        try{
-          imported.map(raw=>normalizeScheme(raw,{preserveIds:true})).forEach(clone=>appendImportedScheme(target,clone));
-        }catch(err){importStatusEl.className="error";importStatusEl.textContent=err.message;return;}
-        state.selectedIds={block:null,connection:null};state.multiSelectedIds=[];state.connectStart=null;
-        closeTextImporter();render();
-        if(shouldShift){shiftAppendedBlocksToFreeSpace(target,insertedIds);render();}
-        commitWorkspaceHistory(historyBefore);fitToContent();
-        if(prepared.remapped.length){
-          const details=prepared.remapped.map(item=>item.kind+": "+item.oldId+" → "+item.newId);
-          importStatusEl.className="good";
-          importStatusEl.textContent="Вставлено. Автоматически заменены конфликтующие ID ("+details.length+"): "+details.slice(0,10).join("; ")+(details.length>10?"; и ещё "+(details.length-10):"");
-        }
+        closeTextImporter();
+        startJSONPlacement(target,prepared.schemes,prepared.remapped,historyBefore);
         return;
       }
       const clones=imported.map(raw=>normalizeScheme(raw));
