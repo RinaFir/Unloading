@@ -1742,9 +1742,7 @@
       const count=imported.reduce((n,s)=>n+(s.blocks||[]).length,0);
       if(state.jsonImportMode&&!document.getElementById("jsonAppendToCurrent")?.checked){
         const conflicts=findAppendConflicts(currentScheme(),imported);
-        const mode=document.getElementById("jsonPlacementMode").value;
-        const hasConnections=imported.some(schemeHasAnyConnections);
-        const placement=mode==="never"?"координаты будут сохранены":mode==="always"?"фрагмент будет сдвинут целиком":hasConnections?"есть связи — исходные координаты будут сохранены":"связей нет — блоки будут сдвинуты при необходимости";
+        const placement="после сборки откроется предпросмотр, место вставки выберешь на плоскости";
         importStatusEl.className=conflicts.length?"error":"good";
         importStatusEl.textContent=conflicts.length
           ?"Внутри JSON есть повторяющиеся ID или ссылки на отсутствующие блоки: "+conflicts.slice(0,8).join("; ")+(conflicts.length>8?"; и ещё "+(conflicts.length-8):"")
@@ -1836,7 +1834,6 @@
     openTextImporter(null);
     document.getElementById("jsonAppendOption").classList.remove("hidden");
     document.getElementById("jsonAppendToCurrent").checked=false;
-    document.getElementById("jsonPlacementMode").value="auto";
     state.jsonImportMode=true;state.htmlImportMode=false;state.textEditMode=false;state.textImportTargetId=null;
     updateJSONAppendPlacementVisibility();
     document.getElementById("importModeText").classList.remove("active");document.getElementById("importModeJSON").classList.add("active");document.getElementById("importModeHTML").classList.remove("active");document.getElementById("importModeText").setAttribute("aria-selected","false");document.getElementById("importModeJSON").setAttribute("aria-selected","true");document.getElementById("importModeHTML").setAttribute("aria-selected","false");
@@ -2005,8 +2002,10 @@
     const maxY=Math.max(...incomingBlocks.map(block=>(Number(block.y)||0)+(Number(block.h)||90)));
     const preview=document.createElement("div");preview.id="jsonPlacementPreviewLayer";
     const lineSvg=document.createElementNS(SVGNS,"svg");lineSvg.setAttribute("class","json-preview-lines");preview.appendChild(lineSvg);
-    const allBlocks=[...target.blocks,...incomingBlocks],byId=new Map(allBlocks.map(block=>[String(block.id),block]));
+    const incomingIds=new Set(incomingBlocks.map(block=>String(block.id)));
+    const byId=new Map([...target.blocks,...incomingBlocks].map(block=>[String(block.id),block]));
     normalized.forEach(scheme=>(scheme.connections||[]).forEach(connection=>{
+      if(!incomingIds.has(String(connection.fromId))||!incomingIds.has(String(connection.toId)))return;
       const from=byId.get(String(connection.fromId)),to=byId.get(String(connection.toId));if(!from||!to)return;
       const path=document.createElementNS(SVGNS,"path");
       path.setAttribute("d","M "+(from.x+(from.w||220)/2)+" "+(from.y+(from.h||90)/2)+" L "+(to.x+(to.w||220)/2)+" "+(to.y+(to.h||90)/2));
@@ -2502,7 +2501,7 @@
   document.getElementById("btnCloseTextImport").addEventListener("click",closeTextImporter);
   document.getElementById("btnCancelTextImport").addEventListener("click",closeTextImporter);
   document.getElementById("btnApplyText").addEventListener("click",applyTextImport);
-  importTextEl.addEventListener("input",()=>state.htmlImportMode?updateHTMLImportStatus():state.jsonImportMode?updateJSONImportStatus():state.textEditMode?updateStructuredTextStatus():updateImportStatus());document.getElementById("jsonAppendToCurrent").addEventListener("change",()=>{updateJSONAppendPlacementVisibility();updateJSONImportStatus();});document.getElementById("jsonPlacementMode").addEventListener("change",updateJSONImportStatus);importNameEl.addEventListener("input",()=>state.textEditMode?updateStructuredTextStatus():updateImportStatus());
+  importTextEl.addEventListener("input",()=>state.htmlImportMode?updateHTMLImportStatus():state.jsonImportMode?updateJSONImportStatus():state.textEditMode?updateStructuredTextStatus():updateImportStatus());document.getElementById("jsonAppendToCurrent").addEventListener("change",()=>{updateJSONAppendPlacementVisibility();updateJSONImportStatus();});importNameEl.addEventListener("input",()=>state.textEditMode?updateStructuredTextStatus():updateImportStatus());
   document.getElementById("btnInsertOpenTag").addEventListener("click",()=>insertAtCursor("[[БЛОК:"+(importNameEl.value.trim()||"Новый блок")+"]]\n"));
   document.getElementById("btnInsertCloseTag").addEventListener("click",()=>insertAtCursor("\n[[/БЛОК]]\n"));
   document.getElementById("btnInsertExample").addEventListener("click",()=>{
