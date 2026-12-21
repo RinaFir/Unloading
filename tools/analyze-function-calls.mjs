@@ -44,7 +44,7 @@ function functionLabel(node, sourceName, source) {
   if (!name && node.type === "MethodDefinition" && node.key) name = node.key.name || node.key.value;
   if (!name && node.type === "Property" && node.key) name = node.key.name || node.key.value;
   if (!name) name = node.type === "ArrowFunctionExpression" ? "arrow" : "anonymous";
-  return { id: sourceName + ":" + line + ":" + name, name: String(name), file: sourceName, line };
+  const column = node.loc.start.column + 1;\n  return { id: sourceName + ":" + line + ":" + column + ":" + name, name: String(name), file: sourceName, line, column };
 }
 
 function collectFunctions(ast, sourceName) {
