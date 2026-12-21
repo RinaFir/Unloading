@@ -200,7 +200,9 @@ async function main() {
       results.push(analyzeSource(source, rel, rel.endsWith(".mjs") ? "module" : "script"));
     }
   }
-  const parseErrors = results.map(result => result.parseError).filter(Boolean);\n  if (parseErrors.length) throw new Error("Ошибки AST-разбора:\\n" + parseErrors.join("\\n"));\n  const report = renderReport(results, sources.map(file => normalize(path.relative(ROOT, file))));
+  const parseErrors = results.map(result => result.parseError).filter(Boolean);
+  if (parseErrors.length) throw new Error("Ошибки AST-разбора:\n" + parseErrors.join("\n"));
+  const report = renderReport(results, sources.map(file => normalize(path.relative(ROOT, file))));
   const output = path.join(ROOT, "function-call-graph.md");
   if (process.argv.includes("--check")) {
     const current = await readFile(output, "utf8").catch(() => "");
