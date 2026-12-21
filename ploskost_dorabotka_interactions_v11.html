@@ -1727,11 +1727,6 @@
     });
     return imported;
   }
-  function schemeHasAnyConnections(scheme){
-    if(!scheme||typeof scheme!=="object")return false;
-    if((scheme.connections||[]).length)return true;
-    return (scheme.blocks||[]).some(block=>block.childSchema&&schemeHasAnyConnections(block.childSchema));
-  }
   function updateJSONAppendPlacementVisibility(){
     const enabled=state.jsonImportMode&&!document.getElementById("jsonAppendToCurrent").checked;
     document.getElementById("jsonPlacementOption").classList.toggle("hidden",!enabled);
@@ -1965,32 +1960,6 @@
     target.blocks=(target.blocks||[]).concat(incoming.blocks||[]);
     target.connections=(target.connections||[]).concat(incoming.connections||[]);
     target.strokes=(target.strokes||[]).concat(incoming.strokes||[]);
-  }
-  function shiftAppendedBlocksToFreeSpace(target,insertedIds){
-    const inserted=new Set(insertedIds);
-    const incomingEls=target.blocks.filter(block=>inserted.has(block.id)).map(block=>document.getElementById("block-"+block.id)).filter(Boolean);
-    const existingEls=target.blocks.filter(block=>!inserted.has(block.id)).map(block=>document.getElementById("block-"+block.id)).filter(Boolean);
-    if(!incomingEls.length||!existingEls.length)return {dx:0,dy:0};
-    const bounds=elements=>{
-      const left=Math.min(...elements.map(el=>el.offsetLeft));
-      const top=Math.min(...elements.map(el=>el.offsetTop));
-      const right=Math.max(...elements.map(el=>el.offsetLeft+el.offsetWidth));
-      const bottom=Math.max(...elements.map(el=>el.offsetTop+el.offsetHeight));
-      return {left,top,right,bottom};
-    };
-    const a=bounds(incomingEls),b=bounds(existingEls),gap=48;
-    const separated=a.right+gap<=b.left||a.left-gap>=b.right||a.bottom+gap<=b.top||a.top-gap>=b.bottom;
-    if(separated)return {dx:0,dy:0};
-    const candidates=[
-      {dx:b.right+gap-a.left,dy:0},
-      {dx:b.left-gap-a.right,dy:0},
-      {dx:0,dy:b.bottom+gap-a.top},
-      {dx:0,dy:b.top-gap-a.bottom}
-    ];
-    candidates.sort((one,two)=>Math.abs(one.dx)+Math.abs(one.dy)-(Math.abs(two.dx)+Math.abs(two.dy)));
-    const shift=candidates[0];
-    target.blocks.filter(block=>inserted.has(block.id)).forEach(block=>{block.x+=shift.dx;block.y+=shift.dy;});
-    return shift;
   }
   function startJSONPlacement(target, imported, remapped, historyBefore){
     const normalized=imported.map(raw=>normalizeScheme(raw,{preserveIds:true}));
