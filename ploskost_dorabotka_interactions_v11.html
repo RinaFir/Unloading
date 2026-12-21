@@ -1973,12 +1973,23 @@
     const lineSvg=document.createElementNS(SVGNS,"svg");lineSvg.setAttribute("class","json-preview-lines");preview.appendChild(lineSvg);
     const incomingIds=new Set(incomingBlocks.map(block=>String(block.id)));
     const byId=new Map([...target.blocks,...incomingBlocks].map(block=>[String(block.id),block]));
+    const previewConnections=[];
     normalized.forEach(scheme=>(scheme.connections||[]).forEach(connection=>{
-      if(!incomingIds.has(String(connection.fromId))||!incomingIds.has(String(connection.toId)))return;
       const from=byId.get(String(connection.fromId)),to=byId.get(String(connection.toId));if(!from||!to)return;
       const path=document.createElementNS(SVGNS,"path");
-      path.setAttribute("d","M "+(from.x+(from.w||220)/2)+" "+(from.y+(from.h||90)/2)+" L "+(to.x+(to.w||220)/2)+" "+(to.y+(to.h||90)/2));
-      path.setAttribute("fill","none");path.setAttribute("stroke",connection.color||"var(--arrow)");path.setAttribute("stroke-width","2");path.setAttribute("stroke-dasharray","7 5");lineSvg.appendChild(path);
+      path.setAttribute("fill","none");path.setAttribute("stroke",connection.color||"var(--arrow)");
+      path.setAttribute("stroke-width","2");path.setAttribute("stroke-dasharray","7 5");lineSvg.appendChild(path);
+      previewConnections.push({connection,from,to,path});
+    }));
+    normalized.forEach(scheme=>(scheme.strokes||[]).forEach(stroke=>{
+      const points=stroke.points||[];if(points.length<2)return;
+      const path=document.createElementNS(SVGNS,"path");
+      path.setAttribute("fill","none");path.setAttribute("stroke",stroke.color||"var(--arrow)");
+      path.setAttribute("stroke-width",String(stroke.width||2));path.setAttribute("stroke-linecap","round");path.setAttribute("stroke-linejoin","round");
+      path.setAttribute("stroke-dasharray","5 4");
+      path.dataset.previewStroke="true";
+      path.setAttribute("d",points.map((point,index)=>(index?"L ":"M ")+point.x+" "+point.y).join(" "));
+      lineSvg.appendChild(path);
     }));
     incomingBlocks.forEach(block=>{
       const el=document.createElement("div");el.className="block json-preview-block";
@@ -2011,7 +2022,15 @@
       if(collisions>0)message.textContent="Предпросмотр пересекается с "+collisions+" существующими блоками. Выбери другое место.";
       else if(session.placed)message.textContent="Место свободно. Нажми в другом месте, чтобы передвинуть фрагмент, или подтверди вставку.";
     };
-    const moveTo=point=>{session.dx=point.x-(minX+maxX)/2;session.dy=point.y-(minY+maxY)/2;preview.style.transform="translate("+session.dx+"px,"+session.dy+"px)";updateCollisionState();};
+    const updatePreviewConnections=()=>{
+      previewConnections.forEach(({connection,from,to,path})=>{
+        const a=incomingIds.has(String(from.id))?from:Object.assign({},from,{x:from.x-session.dx,y:from.y-session.dy});
+        const b=incomingIds.has(String(to.id))?to:Object.assign({},to,{x:to.x-session.dx,y:to.y-session.dy});
+        const geometry=connectionGeometry(a,b,connection);
+        path.setAttribute("d","M "+geometry.p1.x+" "+geometry.p1.y+" C "+geometry.c1.x+" "+geometry.c1.y+", "+geometry.c2.x+" "+geometry.c2.y+", "+geometry.p2.x+" "+geometry.p2.y);
+      });
+    };
+    const moveTo=point=>{session.dx=point.x-(minX+maxX)/2;session.dy=point.y-(minY+maxY)/2;preview.style.transform="translate("+session.dx+"px,"+session.dy+"px)";updatePreviewConnections();updateCollisionState();};
     const r=viewport.getBoundingClientRect();moveTo(screenToWorld(r.left+r.width/2,r.top+r.height/2));
     const onMove=event=>{
       if(jsonPlacementSession!==session||session.placed||event.target?.closest?.("#jsonPlacementControls"))return;
@@ -2027,7 +2046,10 @@
     confirm.addEventListener("click",()=>{
       if(!session.placed||session.collisions>0)return;
       const before=session.historyBefore;
-      session.normalized.forEach(scheme=>(scheme.blocks||[]).forEach(block=>{block.x+=session.dx;block.y+=session.dy;}));
+      session.normalized.forEach(scheme=>{
+        (scheme.blocks||[]).forEach(block=>{block.x+=session.dx;block.y+=session.dy;});
+        (scheme.strokes||[]).forEach(stroke=>(stroke.points||[]).forEach(point=>{point.x+=session.dx;point.y+=session.dy;}));
+      });
       try{session.normalized.forEach(scheme=>appendImportedScheme(session.target,scheme));}
       catch(error){message.textContent=error.message;return;}
       cleanup();state.selectedIds={block:null,connection:null};state.multiSelectedIds=[];state.connectStart=null;
