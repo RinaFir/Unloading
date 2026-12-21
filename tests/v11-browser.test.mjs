@@ -288,8 +288,18 @@ test("v11: добавление JSON сохраняет ID, координаты
     version: 1,
     scheme: {
       name: "Конфликт",
-      blocks: [{ id: existing.id, x: 900, y: 900, w: 180, h: 84, text: "Дубликат" }],
-      connections: [],
+      blocks: [
+        { id: existing.id, x: 900, y: 900, w: 180, h: 84, text: "Дубликат" },
+        { id: "conflict-linked-block", x: 1120, y: 900, w: 180, h: 84, text: "Связанный блок" }
+      ],
+      connections: [{
+        id: "conflict-remapped-connection",
+        fromId: existing.id,
+        toId: "conflict-linked-block",
+        fromSide: "right",
+        toSide: "left",
+        type: "one"
+      }],
       strokes: []
     }
   };
@@ -300,11 +310,16 @@ test("v11: добавление JSON сохраняет ID, координаты
   await page.waitForFunction(() => document.querySelector("#importStatus")?.textContent.includes("будут автоматически заменены"));
   await page.locator("#btnApplyText").click();
   model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
-  assert.equal(model.blocks.length, 3, "Блок с конфликтующим ID не был добавлен");
+  assert.equal(model.blocks.length, 4, "Блоки фрагмента с конфликтующим ID не были добавлены");
   const remappedBlock = model.blocks.find((block) => block.text === "Дубликат");
+  const linkedBlock = model.blocks.find((block) => block.id === "conflict-linked-block");
   assert.ok(remappedBlock, "Вставленный блок с конфликтующим ID не найден");
+  assert.ok(linkedBlock, "Связанный блок не добавлен");
   assert.notEqual(remappedBlock.id, existing.id, "Конфликтующий ID не был заменён");
-  assert.equal(model.connections.length, 1, "Автозамена ID затронула существующие связи");
+  assert.equal(model.connections.length, 2, "Связь вставленного фрагмента не добавилась");
+  const remappedConnection = model.connections.find((connection) => connection.id === "conflict-remapped-connection");
+  assert.equal(remappedConnection?.fromId, remappedBlock.id, "fromId не обновлён после замены ID блока");
+  assert.equal(remappedConnection?.toId, linkedBlock.id, "toId связанного блока изменился");
   assert.match(await page.locator("#importStatus").innerText(), /Автоматически заменены конфликтующие ID/);
   await assertIntegrity(page, "автоматическая замена конфликтующего ID");
 
