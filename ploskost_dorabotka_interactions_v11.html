@@ -472,7 +472,7 @@
     <section id="textImportDialog">
       <div class="import-head"><div><div class="import-title" id="importDialogTitle">ТЕКСТОВЫЙ РАЗБОР</div><div class="import-subtitle">Вставь текст, отметь границы смысловых блоков и собери из них вложенную схему.</div></div><button class="panel-toggle" id="btnCloseTextImport" title="Закрыть">×</button></div>
       <div class="import-mode-tabs" role="tablist" aria-label="Источник для схемы"><button type="button" id="importModeText" class="active" role="tab" aria-selected="true">Обычный текст</button><button type="button" id="importModeJSON" role="tab" aria-selected="false">JSON-код</button><button type="button" id="importModeHTML" role="tab" aria-selected="false">HTML</button></div>
-      <label id="jsonAppendOption" class="json-append-option hidden"><input type="checkbox" id="jsonAppendToCurrent"> Добавить блоки в открытую схему, не создавая новую</label>
+      <label id="jsonAppendOption" class="json-append-option hidden"><input type="checkbox" id="jsonAppendToCurrent"> Создать отдельную схему вместо добавления в открытую</label>
   <label id="jsonPlacementOption" class="json-placement-option hidden">Размещение
     <select id="jsonPlacementMode">
       <option value="auto" selected>Автоматически: сдвигать, если нет связей</option>
@@ -1726,14 +1726,14 @@
     return (scheme.blocks||[]).some(block=>block.childSchema&&schemeHasAnyConnections(block.childSchema));
   }
   function updateJSONAppendPlacementVisibility(){
-    const enabled=state.jsonImportMode&&document.getElementById("jsonAppendToCurrent").checked;
+    const enabled=state.jsonImportMode&&!document.getElementById("jsonAppendToCurrent").checked;
     document.getElementById("jsonPlacementOption").classList.toggle("hidden",!enabled);
   }
   function updateJSONImportStatus(){
     try{
       const imported=parseJSONImport(importTextEl.value);
       const count=imported.reduce((n,s)=>n+(s.blocks||[]).length,0);
-      if(state.jsonImportMode&&document.getElementById("jsonAppendToCurrent")?.checked){
+      if(state.jsonImportMode&&!document.getElementById("jsonAppendToCurrent")?.checked){
         const conflicts=findAppendConflicts(currentScheme(),imported);
         const mode=document.getElementById("jsonPlacementMode").value;
         const hasConnections=imported.some(schemeHasAnyConnections);
@@ -1828,7 +1828,7 @@
   function openJSONImporter(){
     openTextImporter(null);
     document.getElementById("jsonAppendOption").classList.remove("hidden");
-    document.getElementById("jsonAppendToCurrent").checked=true;
+    document.getElementById("jsonAppendToCurrent").checked=false;
     document.getElementById("jsonPlacementMode").value="auto";
     state.jsonImportMode=true;state.htmlImportMode=false;state.textEditMode=false;state.textImportTargetId=null;
     updateJSONAppendPlacementVisibility();
@@ -1964,7 +1964,7 @@
       let imported;
       try{imported=parseJSONImport(importTextEl.value);}
       catch(err){updateJSONImportStatus();return;}
-      if(document.getElementById("jsonAppendToCurrent").checked){
+      if(!document.getElementById("jsonAppendToCurrent").checked){
         const target=currentScheme();
         if(!target){importStatusEl.className="error";importStatusEl.textContent="Открытая схема не найдена.";return;}
         const conflicts=findAppendConflicts(target,imported);
