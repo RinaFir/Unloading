@@ -265,7 +265,7 @@ test("v11: JSON-вставка сохраняет свободные ID, пер�
   assert.ok(inserted, "Исходный ID блока не сохранился");
   const insertedBounds = await page.locator("#block-" + inserted.id).boundingBox();
   assert.ok(Math.abs(insertedBounds.x - previewBounds.x) < 2 && Math.abs(insertedBounds.y - previewBounds.y) < 2,
-    "Фрагмент после подтверждения оказался не там, где показывал предпросмотр");
+    "Фрагмент после подтверждения оказался не там, где показывал предпросмотр: preview="+JSON.stringify(previewBounds)+", actual="+JSON.stringify(insertedBounds)+", model="+JSON.stringify({x:inserted.x,y:inserted.y}));
   assert.equal(inserted.style.background, "#123456", "Цвет блока изменился при вставке");
   assert.deepEqual(
     model.blocks.find((block) => block.id === existing.id) && {
@@ -411,7 +411,7 @@ test("v11: предпросмотр позволяет выбрать место
   assert.equal(model.connections.length, 1, "Связь вставляемого фрагмента должна сохраниться");
   const insertedBounds = await page.locator("#block-preview-a").boundingBox();
   assert.ok(Math.abs(insertedBounds.x - previewBounds.x) < 2 && Math.abs(insertedBounds.y - previewBounds.y) < 2,
-    "Фактическое положение не совпало с предпросмотром");
+    "Фактическое положение не совпало с предпросмотром: preview="+JSON.stringify(previewBounds)+", actual="+JSON.stringify(insertedBounds)+", model="+JSON.stringify({x:inserted.x,y:inserted.y}));
   const overlaps = existingBounds.x < insertedBounds.x + insertedBounds.width
     && existingBounds.x + existingBounds.width > insertedBounds.x
     && existingBounds.y < insertedBounds.y + insertedBounds.height
