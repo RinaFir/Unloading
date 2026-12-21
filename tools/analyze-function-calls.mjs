@@ -2,7 +2,7 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "acorn";
 import * as walk from "acorn-walk";
-import eslintScope from "eslint-scope";
+import * as eslintScopeModule from "eslint-scope";\nconst analyzeScopes = eslintScopeModule.analyze || eslintScopeModule.default?.analyze;
 
 const ROOT = process.cwd();
 const ENTRY = "ploskost_dorabotka_interactions_v11.html";
@@ -75,7 +75,7 @@ function analyzeSource(source, sourceName, sourceType = "script") {
   }
   const functions = collectFunctions(ast, sourceName);
   const byNode = new Map(functions.map(item => [item.node, item]));
-  const scopeManager = eslintScope.analyze(ast, {
+  const scopeManager = analyzeScopes(ast, {
     ecmaVersion: 2022, sourceType, optimistic: true, ignoreEval: true,
     impliedStrict: sourceType === "module"
   });
