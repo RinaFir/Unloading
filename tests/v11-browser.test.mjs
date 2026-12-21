@@ -250,13 +250,22 @@ test("v11: добавление JSON сохраняет ID, координаты
   await page.locator("#importText").fill(JSON.stringify(fragment));
   await page.waitForFunction(() => document.querySelector("#importStatus")?.textContent.includes("Совпадающие с открытым проектом ID будут автоматически заменены"));
   await page.locator("#btnApplyText").click();
-  await page.waitForTimeout(260);
-
+  await page.waitForSelector("#jsonPlacementControls");
+  model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
+  assert.equal(model.blocks.length, 1, "До подтверждения предпросмотра схема не должна изменяться");
+  const viewportClick = { x: bounds.x + 95, y: bounds.y + 105 };
+  await page.mouse.click(viewportClick.x, viewportClick.y);
+  const previewBounds = await page.locator("#jsonPlacementPreviewLayer .json-preview-block").first().boundingBox();
+  assert.ok(previewBounds, "Предпросмотр вставляемого блока не отображается");
+  await page.locator("#jsonPlacementConfirm").click();
+  await page.waitForFunction(() => !document.querySelector("#jsonPlacementControls"));
   model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
   assert.equal(model.blocks.length, 2, "Фрагмент не добавился в открытую схему");
   const inserted = model.blocks.find((block) => block.id === "fragment-block-1");
   assert.ok(inserted, "Исходный ID блока не сохранился");
-  assert.deepEqual({ x: inserted.x, y: inserted.y }, { x: 42, y: 53 }, "Координаты фрагмента были изменены");
+  const insertedBounds = await page.locator("#block-" + inserted.id).boundingBox();
+  assert.ok(Math.abs(insertedBounds.x - previewBounds.x) < 2 && Math.abs(insertedBounds.y - previewBounds.y) < 2,
+    "Фрагмент после подтверждения оказался не там, где показывал предпросмотр");
   assert.equal(inserted.style.background, "#123456", "Цвет блока изменился при вставке");
   assert.deepEqual(
     model.blocks.find((block) => block.id === existing.id) && {
@@ -309,6 +318,12 @@ test("v11: добавление JSON сохраняет ID, координаты
   await page.locator("#importText").fill(JSON.stringify(conflict));
   await page.waitForFunction(() => document.querySelector("#importStatus")?.textContent.includes("будут автоматически заменены"));
   await page.locator("#btnApplyText").click();
+  await page.waitForSelector("#jsonPlacementControls");
+  model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
+  assert.equal(model.blocks.length, 2, "До подтверждения предпросмотра конфликтующий фрагмент не должен попадать в схему");
+  await page.mouse.click(bounds.x + 160, bounds.y + 120);
+  await page.locator("#jsonPlacementConfirm").click();
+  await page.waitForFunction(() => !document.querySelector("#jsonPlacementControls"));
   model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
   assert.equal(model.blocks.length, 4, "Блоки фрагмента с конфликтующим ID не были добавлены");
   const remappedBlock = model.blocks.find((block) => block.text === "Дубликат");
@@ -320,7 +335,6 @@ test("v11: добавление JSON сохраняет ID, координаты
   const remappedConnection = model.connections.find((connection) => connection.id === "conflict-remapped-connection");
   assert.equal(remappedConnection?.fromId, remappedBlock.id, "fromId не обновлён после замены ID блока");
   assert.equal(remappedConnection?.toId, linkedBlock.id, "toId связанного блока изменился");
-  assert.match(await page.locator("#importStatus").innerText(), /Автоматически заменены конфликтующие ID/);
   await assertIntegrity(page, "автоматическая замена конфликтующего ID");
 
   await page.waitForFunction(() => {
@@ -338,9 +352,11 @@ test("v11: добавление JSON сохраняет ID, координаты
   await context.close();
 });
 
-test("v11: режим размещения JSON-фрагмента сдвигает только по выбранному правилу", async () => {
+test("v11: предпросмотр позволяет выбрать место, подтвердить или отменить вставку JSON", async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
   await page.goto(origin + ENTRY);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
@@ -348,47 +364,70 @@ test("v11: режим размещения JSON-фрагмента сдвига�
   const viewport = page.locator("#viewport");
   const bounds = await viewport.boundingBox();
   await page.locator('[data-tool="add"]').click();
-  await page.mouse.click(bounds.x + 420, bounds.y + 280);
+  await page.mouse.click(bounds.x + 430, bounds.y + 300);
   await page.locator("#blocksLayer > .block").last().locator(".block-text").fill("Существующий блок");
   await page.waitForTimeout(220);
   const existing = (await page.evaluate(() => window.ploskostEditor.getCurrentScheme())).blocks[0];
+  const existingBounds = await page.locator("#block-" + existing.id).boundingBox();
 
-  async function appendFragment(id, mode) {
-    const fragment = {
-      type: "whiteboard-scheme",
-      version: 1,
-      scheme: {
-        id: "wrapper-" + id,
-        name: "Фрагмент " + id,
-        blocks: [{ id, x: existing.x, y: existing.y, w: 220, h: 100, text: "Фрагмент " + id }],
-        connections: [],
-        strokes: []
-      }
-    };
-    await page.locator("#btnTextImport").click();
-    await page.locator("#importModeJSON").click();
-    assert.equal(await page.locator("#jsonAppendToCurrent").isChecked(), false, "По умолчанию должна быть выбрана вставка в открытую схему");
-    await page.locator("#jsonPlacementMode").selectOption(mode);
-    await page.locator("#importText").fill(JSON.stringify(fragment));
-    await page.waitForFunction(() => document.querySelector("#importStatus")?.textContent.includes("JSON готов к добавлению"));
-    await page.locator("#btnApplyText").click();
-    await page.waitForTimeout(240);
-    return (await page.evaluate(() => window.ploskostEditor.getCurrentScheme())).blocks.find(block => block.id === id);
-  }
+  const fragment = {
+    type: "whiteboard-scheme", version: 1,
+    scheme: {
+      id: "preview-wrapper", name: "Предпросмотр",
+      blocks: [
+        { id: "preview-a", x: existing.x, y: existing.y, w: 220, h: 100, text: "Фрагмент A", color: "#345678" },
+        { id: "preview-b", x: existing.x + 250, y: existing.y, w: 220, h: 100, text: "Фрагмент B", color: "#456789" }
+      ],
+      connections: [{ id: "preview-link", fromId: "preview-a", toId: "preview-b" }],
+      strokes: []
+    }
+  };
 
-  const shifted = await appendFragment("auto-shift-block", "auto");
-  assert.ok(shifted.x !== existing.x || shifted.y !== existing.y, "Автоматический режим не сдвинул фрагмент без связей");
-  const existingBox = await page.locator("#block-" + existing.id).boundingBox();
-  const shiftedBox = await page.locator("#block-auto-shift-block").boundingBox();
-  const overlaps = existingBox.x < shiftedBox.x + shiftedBox.width
-    && existingBox.x + existingBox.width > shiftedBox.x
-    && existingBox.y < shiftedBox.y + shiftedBox.height
-    && existingBox.y + existingBox.height > shiftedBox.y;
-  assert.equal(overlaps, false, "Автоматически сдвинутый блок всё ещё перекрывает существующий");
+  await page.locator("#btnTextImport").click();
+  await page.locator("#importModeJSON").click();
+  await page.locator("#importText").fill(JSON.stringify(fragment));
+  await page.locator("#btnApplyText").click();
+  await page.waitForSelector("#jsonPlacementControls");
+  let model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
+  assert.equal(model.blocks.length, 1, "Предпросмотр не должен менять рабочую схему");
+  assert.equal(await page.locator("#jsonPlacementPreviewLayer .json-preview-block").count(), 2,
+    "В предпросмотре должны отображаться оба блока фрагмента");
+  assert.equal(await page.locator("#jsonPlacementPreviewLayer path").count(), 1,
+    "В предпросмотре должна отображаться внутренняя связь фрагмента");
 
-  const preserved = await appendFragment("fixed-position-block", "never");
-  assert.deepEqual({ x: preserved.x, y: preserved.y }, { x: existing.x, y: existing.y }, "Режим «Не сдвигать» изменил координаты");
-  await assertIntegrity(page, "проверка режимов размещения JSON");
+  await page.mouse.click(bounds.x + 100, bounds.y + 120);
+  const previewBounds = await page.locator("#jsonPlacementPreviewLayer .json-preview-block").first().boundingBox();
+  assert.ok(previewBounds, "Не удалось получить положение предпросмотра");
+  await page.locator("#jsonPlacementConfirm").click();
+  await page.waitForFunction(() => !document.querySelector("#jsonPlacementControls"));
+  model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
+  assert.equal(model.blocks.length, 3, "После подтверждения оба блока должны добавиться");
+  assert.equal(model.connections.length, 1, "Связь вставляемого фрагмента должна сохраниться");
+  const inserted = model.blocks.find(block => block.id === "preview-a");
+  const insertedBounds = await page.locator("#block-preview-a").boundingBox();
+  assert.ok(Math.abs(insertedBounds.x - previewBounds.x) < 2 && Math.abs(insertedBounds.y - previewBounds.y) < 2,
+    "Фактическое положение не совпало с предпросмотром");
+  const overlaps = existingBounds.x < insertedBounds.x + insertedBounds.width
+    && existingBounds.x + existingBounds.width > insertedBounds.x
+    && existingBounds.y < insertedBounds.y + insertedBounds.height
+    && existingBounds.y + existingBounds.height > insertedBounds.y;
+  assert.equal(overlaps, false, "Пользовательское размещение всё ещё перекрывает существующий блок");
+  await assertIntegrity(page, "вставка после предпросмотра");
+
+  const cancelFragment = {
+    type: "whiteboard-scheme", version: 1,
+    scheme: { name: "Отмена", blocks: [{ id: "cancel-preview", x: 0, y: 0, w: 180, h: 80, text: "Не вставлять" }], connections: [], strokes: [] }
+  };
+  await page.locator("#btnTextImport").click();
+  await page.locator("#importModeJSON").click();
+  await page.locator("#importText").fill(JSON.stringify(cancelFragment));
+  await page.locator("#btnApplyText").click();
+  await page.waitForSelector("#jsonPlacementControls");
+  await page.locator("#jsonPlacementControls button").filter({ hasText: "Отмена" }).click();
+  model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
+  assert.equal(model.blocks.length, 3, "Отмена предпросмотра не должна добавлять блоки");
+  assert.equal(await page.locator("#jsonPlacementPreviewLayer").count(), 0, "После отмены предпросмотр должен исчезнуть");
+  assert.deepEqual(pageErrors, [], "При предпросмотре возникли JavaScript-ошибки");
   await context.close();
 });
 
