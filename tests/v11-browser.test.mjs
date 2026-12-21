@@ -295,7 +295,7 @@ test("v11: добавление JSON сохраняет ID, координаты
   };
   await page.locator("#btnTextImport").click();
   await page.locator("#importModeJSON").click();
-  await page.locator("#jsonAppendToCurrent").check();
+  await page.locator("#jsonAppendToCurrent").uncheck();
   await page.locator("#importText").fill(JSON.stringify(conflict));
   await page.waitForFunction(() => document.querySelector("#importStatus")?.textContent.includes("Конфликты ID"));
   await page.locator("#btnApplyText").click();
