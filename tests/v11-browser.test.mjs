@@ -253,7 +253,7 @@ test("v11: JSON-вставка сохраняет свободные ID, пер�
   await page.waitForSelector("#jsonPlacementControls");
   model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
   assert.equal(model.blocks.length, 1, "До подтверждения предпросмотра схема не должна изменяться");
-  const viewportClick = { x: bounds.x + 95, y: bounds.y + 105 };
+  const viewportClick = { x: bounds.x + 160, y: bounds.y + 125 };
   await page.mouse.click(viewportClick.x, viewportClick.y);
   const previewBounds = await page.locator("#jsonPlacementPreviewLayer .json-preview-block").first().boundingBox();
   assert.ok(previewBounds, "Предпросмотр вставляемого блока не отображается");
@@ -321,7 +321,7 @@ test("v11: JSON-вставка сохраняет свободные ID, пер�
   await page.waitForSelector("#jsonPlacementControls");
   model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
   assert.equal(model.blocks.length, 2, "До подтверждения предпросмотра конфликтующий фрагмент не должен попадать в схему");
-  await page.mouse.click(bounds.x + 160, bounds.y + 120);
+  await page.mouse.click(bounds.x + 240, bounds.y + 120);
   await page.locator("#jsonPlacementConfirm").click();
   await page.waitForFunction(() => !document.querySelector("#jsonPlacementControls"));
   model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
@@ -409,6 +409,7 @@ test("v11: предпросмотр позволяет выбрать место
   model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
   assert.equal(model.blocks.length, 3, "После подтверждения оба блока должны добавиться");
   assert.equal(model.connections.length, 1, "Связь вставляемого фрагмента должна сохраниться");
+  const inserted = model.blocks.find(block => block.id === "preview-a");
   const insertedBounds = await page.locator("#block-preview-a").boundingBox();
   assert.ok(Math.abs(insertedBounds.x - previewBounds.x) < 2 && Math.abs(insertedBounds.y - previewBounds.y) < 2,
     "Фактическое положение не совпало с предпросмотром: preview="+JSON.stringify(previewBounds)+", actual="+JSON.stringify(insertedBounds)+", model="+JSON.stringify({x:inserted.x,y:inserted.y}));
