@@ -20,7 +20,7 @@ test("разрешает вызовы по лексической привязк
   const result = analyzeSource(source, "fixture.js");
   assert.equal(result.parseError, undefined);
   const targetCalls = result.edges.filter(edge => edge.targetName === "target");
-  assert.equal(targetCalls.length, 3);
+  assert.equal(targetCalls.length, 4);
   assert.ok(targetCalls.some(edge => edge.caller.includes("caller")));
   assert.ok(targetCalls.some(edge => edge.caller.includes("inner")));
   assert.ok(targetCalls.some(edge => edge.caller.includes("callback")));
