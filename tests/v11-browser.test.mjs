@@ -246,7 +246,7 @@ test("v11: добавление JSON сохраняет ID, координаты
 
   await page.locator("#btnTextImport").click();
   await page.locator("#importModeJSON").click();
-  await page.locator("#jsonAppendToCurrent").check();
+  assert.equal(await page.locator("#jsonAppendToCurrent").isChecked(), false, "По умолчанию должна быть выбрана вставка в открытую схему");
   await page.locator("#importText").fill(JSON.stringify(fragment));
   await page.waitForFunction(() => document.querySelector("#importStatus")?.textContent.includes("без изменения ID и координат"));
   await page.locator("#btnApplyText").click();
@@ -348,7 +348,7 @@ test("v11: режим размещения JSON-фрагмента сдвига�
     };
     await page.locator("#btnTextImport").click();
     await page.locator("#importModeJSON").click();
-    await page.locator("#jsonAppendToCurrent").check();
+    assert.equal(await page.locator("#jsonAppendToCurrent").isChecked(), false, "По умолчанию должна быть выбрана вставка в открытую схему");
     await page.locator("#jsonPlacementMode").selectOption(mode);
     await page.locator("#importText").fill(JSON.stringify(fragment));
     await page.waitForFunction(() => document.querySelector("#importStatus")?.textContent.includes("JSON готов к добавлению"));
