@@ -1828,10 +1828,10 @@
   function openJSONImporter(){
     openTextImporter(null);
     document.getElementById("jsonAppendOption").classList.remove("hidden");
-    document.getElementById("jsonAppendToCurrent").checked=false;
-    document.getElementById("jsonPlacementOption").classList.add("hidden");
+    document.getElementById("jsonAppendToCurrent").checked=true;
     document.getElementById("jsonPlacementMode").value="auto";
     state.jsonImportMode=true;state.htmlImportMode=false;state.textEditMode=false;state.textImportTargetId=null;
+    updateJSONAppendPlacementVisibility();
     document.getElementById("importModeText").classList.remove("active");document.getElementById("importModeJSON").classList.add("active");document.getElementById("importModeHTML").classList.remove("active");document.getElementById("importModeText").setAttribute("aria-selected","false");document.getElementById("importModeJSON").setAttribute("aria-selected","true");document.getElementById("importModeHTML").setAttribute("aria-selected","false");
     importNameEl.style.display="none";importTextEl.value="";
     document.getElementById("importDialogTitle").textContent="JSON → СХЕМА";
