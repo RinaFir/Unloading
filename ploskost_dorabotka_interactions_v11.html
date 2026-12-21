@@ -1740,8 +1740,8 @@
         const placement=mode==="never"?"координаты будут сохранены":mode==="always"?"фрагмент будет сдвинут целиком":hasConnections?"есть связи — исходные координаты будут сохранены":"связей нет — блоки будут сдвинуты при необходимости";
         importStatusEl.className=conflicts.length?"error":"good";
         importStatusEl.textContent=conflicts.length
-          ?"Конфликты ID — вставка заблокирована: "+conflicts.slice(0,8).join("; ")+(conflicts.length>8?"; и ещё "+(conflicts.length-8):"")
-          :"JSON готов к добавлению без изменения ID и координат. Размещение: "+placement+". Схем — "+imported.length+", блоков — "+count+".";
+          ?"Внутри JSON есть повторяющиеся ID или ссылки на отсутствующие блоки: "+conflicts.slice(0,8).join("; ")+(conflicts.length>8?"; и ещё "+(conflicts.length-8):"")
+          :"JSON готов к добавлению. Совпадающие с открытым проектом ID будут автоматически заменены; остальные сохранятся. Размещение: "+placement+". Схем — "+imported.length+", блоков — "+count+".";
       }else{
         importStatusEl.className="good";
         importStatusEl.textContent="JSON корректен: схем — "+imported.length+", блоков верхнего уровня — "+count+". Можно собирать.";
@@ -1872,21 +1872,19 @@
     return result;
   }
   function findAppendConflicts(target,incomingRaw){
-    const existing={blocks:new Set(),connections:new Set(),schemes:new Set(),strokes:new Set()};
-    state.schemes.forEach(scheme=>collectSchemeIds(scheme,true,existing));
     const incoming={blocks:new Set(),connections:new Set(),schemes:new Set(),strokes:new Set()};
     const conflicts=[];
     const visit=(scheme,isRoot=true)=>{
       if(!scheme||typeof scheme!=="object")return;
       if(!isRoot&&scheme.id){
         const id=String(scheme.id);
-        if(existing.schemes.has(id)||incoming.schemes.has(id))conflicts.push("схема "+id);
+        if(incoming.schemes.has(id))conflicts.push("повторный ID вложенной схемы "+id);
         incoming.schemes.add(id);
       }
       (scheme.blocks||[]).forEach(block=>{
         if(block.id){
           const id=String(block.id);
-          if(existing.blocks.has(id)||incoming.blocks.has(id))conflicts.push("блок "+id);
+          if(incoming.blocks.has(id))conflicts.push("повторный ID блока внутри фрагмента "+id);
           incoming.blocks.add(id);
         }
         if(block.childSchema)visit(block.childSchema,false);
@@ -1894,14 +1892,14 @@
       (scheme.connections||[]).forEach(connection=>{
         if(connection.id){
           const id=String(connection.id);
-          if(existing.connections.has(id)||incoming.connections.has(id))conflicts.push("связь "+id);
+          if(incoming.connections.has(id))conflicts.push("повторный ID связи внутри фрагмента "+id);
           incoming.connections.add(id);
         }
       });
       (scheme.strokes||[]).forEach(stroke=>{
         if(stroke.id){
           const id=String(stroke.id);
-          if(existing.strokes.has(id)||incoming.strokes.has(id))conflicts.push("штрих "+id);
+          if(incoming.strokes.has(id))conflicts.push("повторный ID штриха внутри фрагмента "+id);
           incoming.strokes.add(id);
         }
       });
@@ -1916,6 +1914,44 @@
       }
     }));
     return [...new Set(conflicts)];
+  }
+  function remapAppendConflictingIds(incomingRaw){
+    const used={blocks:new Set(),connections:new Set(),schemes:new Set(),strokes:new Set()};
+    state.schemes.forEach(scheme=>collectSchemeIds(scheme,true,used));
+    const remapped=[];
+    const maps={blocks:new Map(),connections:new Map(),schemes:new Map(),strokes:new Map()};
+    const clone=JSON.parse(JSON.stringify(incomingRaw));
+    const assign=(kind,object)=>{
+      if(!object?.id)return;
+      const oldId=String(object.id);
+      if(used[kind].has(oldId)){
+        let nextId=uid();
+        while(used[kind].has(nextId))nextId=uid();
+        object.id=nextId;
+        if(!maps[kind].has(oldId))maps[kind].set(oldId,nextId);
+        remapped.push({kind,oldId,newId:nextId});
+      }
+      used[kind].add(String(object.id));
+    };
+    const visit=(scheme,isRoot=true)=>{
+      if(!scheme||typeof scheme!=="object")return;
+      if(!isRoot)assign("schemes",scheme);
+      (scheme.blocks||[]).forEach(block=>{
+        assign("blocks",block);
+        if(block.childSchema)visit(block.childSchema,false);
+      });
+      (scheme.connections||[]).forEach(connection=>assign("connections",connection));
+      (scheme.strokes||[]).forEach(stroke=>assign("strokes",stroke));
+    };
+    clone.forEach(scheme=>visit(scheme,true));
+    // Переписываем только ссылки на блоки, которые были частью вставляемого фрагмента.
+    clone.forEach(scheme=>{
+      (scheme.connections||[]).forEach(connection=>{
+        if(maps.blocks.has(String(connection.fromId)))connection.fromId=maps.blocks.get(String(connection.fromId));
+        if(maps.blocks.has(String(connection.toId)))connection.toId=maps.blocks.get(String(connection.toId));
+      });
+    });
+    return {schemes:clone,remapped};
   }
   function appendImportedScheme(target,incoming){
     if(!(incoming.blocks||[]).length&&!(incoming.connections||[]).length&&!(incoming.strokes||[]).length)throw new Error("В JSON нет содержимого для добавления.");
@@ -1970,9 +2006,11 @@
         const conflicts=findAppendConflicts(target,imported);
         if(conflicts.length){
           importStatusEl.className="error";
-          importStatusEl.textContent="Вставка отменена. Конфликты ID: "+conflicts.join("; ");
+          importStatusEl.textContent="Вставка отменена. Ошибки внутри JSON: "+conflicts.join("; ");
           return;
         }
+        const prepared=remapAppendConflictingIds(imported);
+        imported=prepared.schemes;
         const historyBefore=historySnapshot();
         const placementMode=document.getElementById("jsonPlacementMode").value;
         const hasConnections=imported.some(schemeHasAnyConnections);
@@ -1984,7 +2022,13 @@
         state.selectedIds={block:null,connection:null};state.multiSelectedIds=[];state.connectStart=null;
         closeTextImporter();render();
         if(shouldShift){shiftAppendedBlocksToFreeSpace(target,insertedIds);render();}
-        commitWorkspaceHistory(historyBefore);fitToContent();return;
+        commitWorkspaceHistory(historyBefore);fitToContent();
+        if(prepared.remapped.length){
+          const details=prepared.remapped.map(item=>item.kind+": "+item.oldId+" → "+item.newId);
+          importStatusEl.className="good";
+          importStatusEl.textContent="Вставлено. Автоматически заменены конфликтующие ID ("+details.length+"): "+details.slice(0,10).join("; ")+(details.length>10?"; и ещё "+(details.length-10):"");
+        }
+        return;
       }
       const clones=imported.map(raw=>normalizeScheme(raw));
       let lastId=null;
