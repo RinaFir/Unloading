@@ -5,7 +5,7 @@ import * as walk from "acorn-walk";
 import * as eslintScopeModule from "eslint-scope";\nconst analyzeScopes = eslintScopeModule.analyze || eslintScopeModule.default?.analyze;
 
 const ROOT = process.cwd();
-const ENTRY = "ploskost_dorabotka_interactions_v11.html";
+const ENTRY = "ploskost_dorabotka_interactions_v11.html";\nconst ACTIVE_SOURCES = new Set([\n  ENTRY, "appearance.html", "appearance_themes.js", "appearance_runtime.js",\n  "text_sync_ui_v1.mjs", "core/model.mjs", "core/text-sync.mjs"\n]);
 const EXTENSIONS = new Set([".js", ".mjs", ".html"]);
 const SKIP = new Set([".git", "node_modules"]);
 const normalize = p => p.split(path.sep).join("/");
