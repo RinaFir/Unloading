@@ -2033,7 +2033,7 @@
     const moveTo=point=>{session.dx=point.x-(minX+maxX)/2;session.dy=point.y-(minY+maxY)/2;preview.style.transform="translate("+session.dx+"px,"+session.dy+"px)";updatePreviewConnections();updateCollisionState();};
     const r=viewport.getBoundingClientRect();moveTo(screenToWorld(r.left+r.width/2,r.top+r.height/2));
     const onMove=event=>{
-      if(jsonPlacementSession!==session||session.placed||event.target?.closest?.("#jsonPlacementControls"))return;
+      if(jsonPlacementSession!==session||event.target?.closest?.("#jsonPlacementControls"))return;
       moveTo(screenToWorld(event.clientX,event.clientY));
     };
     const onDown=event=>{
