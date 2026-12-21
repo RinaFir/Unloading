@@ -1993,7 +1993,7 @@
     }));
     incomingBlocks.forEach(block=>{
       const el=document.createElement("div");el.className="block json-preview-block";
-      el.style.left=(block.x-minX)+"px";el.style.top=(block.y-minY)+"px";
+      el.style.left=block.x+"px";el.style.top=block.y+"px";
       el.style.width=(block.w||220)+"px";el.style.minHeight=(block.h||90)+"px";
       const text=document.createElement("div");text.className="block-text";text.textContent=block.text||"";el.appendChild(text);
       applyBlockStyleToElement(block,el);preview.appendChild(el);
