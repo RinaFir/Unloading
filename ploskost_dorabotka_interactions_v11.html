@@ -224,6 +224,7 @@
   .block-port[data-side="left"]{left:-16px;top:calc(50% - 16px);}
   .connection path{transition:stroke .1s;}
   .connection.is-selected path{filter:drop-shadow(0 0 2px rgba(255,106,61,.5));}
+  .connection.is-related path{stroke:#55D6C2!important;stroke-width:3px!important;filter:drop-shadow(0 0 5px rgba(85,214,194,.7));}
   .tool-head{position:relative;width:100%;min-height:25px;padding:0 0 2px;justify-content:center;}
   .tool-head .tool-label{font-size:7px;letter-spacing:.03em;white-space:nowrap;}
   .tool-head .panel-toggle{position:absolute;right:-3px;top:-3px;width:18px;height:18px;font-size:11px;}
@@ -546,7 +547,7 @@
     fontSize: 18, fontWeight: 500, textAlign: "left", verticalAlign: "center",
     lineHeight: 1.4, borderColor: "#2C3036", borderWidth: 1, padding: 12
   };
-  const MIN_SCALE = 0.15, MAX_SCALE = 3;
+  const MIN_SCALE = 0.05, MAX_SCALE = 3;
   const BLOCK_WIDTH_STORAGE_KEY = "ploskost.block-width.v1";
   let globalBlockMaxWidth = 320;
   try {
@@ -895,7 +896,7 @@
     const previous=state.selectedIds.block;state.multiSelectedIds=unique;state.selectedIds.block=unique[0]||null;
     if(previous!==state.selectedIds.block){state.stylePanelManual=false;stylePanel.classList.remove("manual-position");}
     document.querySelectorAll(".block.is-selected").forEach(el=>el.classList.remove("is-selected"));
-    unique.forEach(id=>{const el=document.getElementById("block-"+id);if(el)el.classList.add("is-selected");});syncStylePanel();
+    unique.forEach(id=>{const el=document.getElementById("block-"+id);if(el)el.classList.add("is-selected");});renderConnections();syncStylePanel();
   }
   function setSelectedBlock(id){setSelectedBlocks(id?[id]:[]);}
   function toggleSelectedBlock(id){const next=new Set(state.multiSelectedIds||[]);if(next.has(id))next.delete(id);else next.add(id);setSelectedBlocks([...next]);}
@@ -1198,7 +1199,9 @@
       if (!a || !b) return;
       const {p1,p2,c1,c2} = connectionGeometry(a,b,c);
       const selected = state.selectedIds.connection === c.id;
-      const g = document.createElementNS(SVGNS, "g"); g.setAttribute("class","connection"+(selected?" is-selected":""));
+      const selectedBlocks=new Set(state.multiSelectedIds|| (state.selectedIds.block?[state.selectedIds.block]:[]));
+      const related=selectedBlocks.has(c.fromId)||selectedBlocks.has(c.toId);
+      const g = document.createElementNS(SVGNS, "g"); g.setAttribute("class","connection"+(selected?" is-selected":"")+(related?" is-related":""));
 
       const d=`M ${p1.x} ${p1.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${p2.x} ${p2.y}`;
       const hit = document.createElementNS(SVGNS, "path");
@@ -1209,8 +1212,8 @@
 
       const line = document.createElementNS(SVGNS, "path");
       line.setAttribute("d",d); line.setAttribute("fill","none");
-      line.setAttribute("stroke", selected ? "var(--accent)" : "var(--arrow)");
-      line.setAttribute("stroke-width", selected ? "2.4" : "1.8");
+      line.setAttribute("stroke", selected ? "var(--accent)" : related ? "#55D6C2" : "var(--arrow)");
+      line.setAttribute("stroke-width", selected ? "2.4" : related ? "3" : "1.8");
       line.setAttribute("marker-end", "url(#arrow-end)");
       line.style.pointerEvents = "none";
       if (c.type === "two") line.setAttribute("marker-start", "url(#arrow-start)");
