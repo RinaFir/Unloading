@@ -37,8 +37,21 @@ jobs:
           node --check core/operations.mjs
           node --check core/navigation.mjs
           node --check editor_v12.mjs
+      - name: Установка AST-анализатора
+        run: npm install --no-save --no-package-lock acorn acorn-walk eslint-scope
       - name: Модульные тесты
-        run: node --test core/*.test.mjs ./*.test.mjs tests/link-graph.test.mjs
+        run: node --test core/*.test.mjs ./*.test.mjs tests/link-graph.test.mjs tests/function-call-graph.test.mjs
+      - name: Построение карты вызовов функций
+        run: |
+          node tools/analyze-function-calls.mjs --write
+          test -s function-call-graph.md
+          grep -q "## Разрешённые связи вызовов" function-call-graph.md
+      - name: Сохранить отчёт карты вызовов
+        uses: actions/upload-artifact@v4
+        with:
+          name: function-call-graph
+          path: function-call-graph.md
+          if-no-files-found: error
 
   v11-browser-tests:
     runs-on: ubuntu-latest
