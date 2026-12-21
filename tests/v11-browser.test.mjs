@@ -248,7 +248,7 @@ test("v11: добавление JSON сохраняет ID, координаты
   await page.locator("#importModeJSON").click();
   assert.equal(await page.locator("#jsonAppendToCurrent").isChecked(), false, "По умолчанию должна быть выбрана вставка в открытую схему");
   await page.locator("#importText").fill(JSON.stringify(fragment));
-  await page.waitForFunction(() => document.querySelector("#importStatus")?.textContent.includes("без изменения ID и координат"));
+  await page.waitForFunction(() => document.querySelector("#importStatus")?.textContent.includes("Совпадающие с открытым проектом ID будут автоматически заменены"));
   await page.locator("#btnApplyText").click();
   await page.waitForTimeout(260);
 
@@ -297,12 +297,16 @@ test("v11: добавление JSON сохраняет ID, координаты
   await page.locator("#importModeJSON").click();
   await page.locator("#jsonAppendToCurrent").uncheck();
   await page.locator("#importText").fill(JSON.stringify(conflict));
-  await page.waitForFunction(() => document.querySelector("#importStatus")?.textContent.includes("Конфликты ID"));
+  await page.waitForFunction(() => document.querySelector("#importStatus")?.textContent.includes("будут автоматически заменены"));
   await page.locator("#btnApplyText").click();
   model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
-  assert.equal(model.blocks.length, 2, "При конфликте ID фрагмент всё же был вставлен");
-  assert.match(await page.locator("#importStatus").innerText(), /Вставка отменена/);
-  await page.locator("#btnCancelTextImport").click();
+  assert.equal(model.blocks.length, 3, "Блок с конфликтующим ID не был добавлен");
+  const remappedBlock = model.blocks.find((block) => block.text === "Дубликат");
+  assert.ok(remappedBlock, "Вставленный блок с конфликтующим ID не найден");
+  assert.notEqual(remappedBlock.id, existing.id, "Конфликтующий ID не был заменён");
+  assert.equal(model.connections.length, 1, "Автозамена ID затронула существующие связи");
+  assert.match(await page.locator("#importStatus").innerText(), /Автоматически заменены конфликтующие ID/);
+  await assertIntegrity(page, "автоматическая замена конфликтующего ID");
 
   await page.waitForFunction(() => {
     const saved = JSON.parse(localStorage.getItem("ploskost.workspace.v1") || "null");
