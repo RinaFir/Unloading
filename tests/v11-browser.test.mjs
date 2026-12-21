@@ -201,7 +201,7 @@ test("v11: создание, связи, история, удаление и в�
   await context.close();
 });
 
-test("v11: добавление JSON сохраняет ID, координаты и внешние ссылки; конфликты блокируют вставку", async () => {
+test("v11: JSON-вставка сохраняет свободные ID, переназначает конфликты и обновляет ссылки", async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   const pageErrors = [];
@@ -395,7 +395,13 @@ test("v11: предпросмотр позволяет выбрать место
   assert.equal(await page.locator("#jsonPlacementPreviewLayer path").count(), 1,
     "В предпросмотре должна отображаться внутренняя связь фрагмента");
 
-  await page.mouse.click(bounds.x + 100, bounds.y + 120);
+  await page.mouse.click(existingBounds.x + existingBounds.width / 2, existingBounds.y + existingBounds.height / 2);
+  assert.equal(await page.locator("#jsonPlacementConfirm").isDisabled(), true,
+    "Нельзя подтверждать размещение поверх существующего блока");
+  assert.match(await page.locator("#jsonPlacementControls").innerText(), /пересекается/);
+  await page.mouse.click(bounds.x + 250, bounds.y + 120);
+  assert.equal(await page.locator("#jsonPlacementConfirm").isDisabled(), false,
+    "После переноса в свободное место вставка должна стать доступной");
   const previewBounds = await page.locator("#jsonPlacementPreviewLayer .json-preview-block").first().boundingBox();
   assert.ok(previewBounds, "Не удалось получить положение предпросмотра");
   await page.locator("#jsonPlacementConfirm").click();
@@ -403,7 +409,6 @@ test("v11: предпросмотр позволяет выбрать место
   model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
   assert.equal(model.blocks.length, 3, "После подтверждения оба блока должны добавиться");
   assert.equal(model.connections.length, 1, "Связь вставляемого фрагмента должна сохраниться");
-  const inserted = model.blocks.find(block => block.id === "preview-a");
   const insertedBounds = await page.locator("#block-preview-a").boundingBox();
   assert.ok(Math.abs(insertedBounds.x - previewBounds.x) < 2 && Math.abs(insertedBounds.y - previewBounds.y) < 2,
     "Фактическое положение не совпало с предпросмотром");
