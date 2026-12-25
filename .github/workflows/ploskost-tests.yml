@@ -4,9 +4,13 @@ on:
   push:
     branches:
       - "port/**"
+      - "refactor/bem-architecture"
       - main
     paths:
       - "core/**"
+      - "src/**"
+      - "*.md"
+      - "docs/**"
       - "*.mjs"
       - "*.html"
       - "*.js"
@@ -18,6 +22,9 @@ on:
       - main
     paths:
       - "core/**"
+      - "src/**"
+      - "*.md"
+      - "docs/**"
       - "*.mjs"
       - "*.html"
       - "*.js"
@@ -29,7 +36,7 @@ jobs:
   node-tests:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,23 +48,30 @@ jobs:
           node --check core/operations.mjs
           node --check core/navigation.mjs
           node --check editor_v12.mjs
+          node --check src/scripts/app-v11.mjs
+          node --check src/scripts/utils/text.mjs
+          node --check src/scripts/utils/math.mjs
+          node --check src/scripts/model/connection-geometry.mjs
+          node --check src/scripts/model/scheme-merge.mjs
+          node --check src/scripts/features/import/import-parsers.mjs
+          node --check src/scripts/model/legacy-scheme.mjs
+          node --check src/scripts/features/text-sync/scheme-text.mjs
+          node --check src/scripts/features/text-sync/structured-text-parser.mjs
+          node --check src/scripts/features/text-sync/scheme-diff.mjs
+          node --check src/scripts/features/appearance/appearance-themes.js
+          node --check src/scripts/features/appearance/appearance-runtime.js
+          node --check src/scripts/features/text-sync/text-sync-ui-v1.mjs
+      - name: Проверка DOM-контракта v11
+        run: node tools/check-dom-contract.mjs
       - name: Установка AST-анализатора
         run: npm install --no-save --no-package-lock acorn acorn-walk eslint-scope
       - name: Модульные тесты
-        run: node --test core/*.test.mjs ./*.test.mjs tests/link-graph.test.mjs tests/function-call-graph.test.mjs
+        run: node --test core/*.test.mjs ./*.test.mjs src/scripts/utils/*.test.mjs src/scripts/model/*.test.mjs src/scripts/features/text-sync/*.test.mjs src/scripts/features/import/*.test.mjs tests/link-graph.test.mjs tests/function-call-graph.test.mjs tests/dom-contract.test.mjs
       - name: Построение карты вызовов функций
         run: |
           node tools/analyze-function-calls.mjs --write
           test -s function-call-graph.md
           grep -q "## Разрешённые связи вызовов" function-call-graph.md
-      - name: Зафиксировать обновлённую карту вызовов
-        run: |
-          if git diff --quiet -- function-call-graph.md; then exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add function-call-graph.md
-          git commit -m "Обновить карту вызовов функций [skip ci]"
-          git push
       - name: Сохранить отчёт карты вызовов
         uses: actions/upload-artifact@v4
         with:

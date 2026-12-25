@@ -1,0 +1,18 @@
+/* ---------- canvas ---------- */
+   .workspace__viewport{position:absolute;inset:0;overflow:hidden;background:var(--bg);cursor:default;touch-action:none;}
+   .workspace__grid{position:absolute;inset:0;background-image:radial-gradient(circle, var(--grid-dot) 1.2px, transparent 1.6px);background-size:20px 20px;pointer-events:none;}
+   .workspace__world{position:absolute;left:0;top:0;transform-origin:0 0;}
+   .workspace__connections{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;}
+   .workspace__blocks{position:absolute;left:0;top:0;}
+
+  .empty-state{
+    position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);z-index:5;
+    font-family:'Fira Code',monospace;font-size:12px;color:var(--text-dim);text-align:center;
+    pointer-events:none;line-height:1.7;letter-spacing:.02em;
+  }
+  .empty-state--hidden{display:none;}
+  .empty-state b{color:var(--accent);}
+  .empty-state__create{display:block;margin:14px auto 0;padding:12px 20px;border:1px solid var(--accent);border-radius:8px;background:var(--accent-dim);color:#fff;font:600 12px 'Fira Code',sans-serif;cursor:pointer;pointer-events:auto}
+  .empty-state__create:hover{filter:brightness(1.15)}
+
+  

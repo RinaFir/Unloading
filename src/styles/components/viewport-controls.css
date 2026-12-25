@@ -1,0 +1,11 @@
+/* ---------- zoom controls ---------- */
+  .zoom-controls{
+    position:fixed;right:14px;bottom:14px;z-index:40;display:flex;align-items:center;gap:2px;
+    background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px;
+    box-shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+  .zoom-controls__button{width:30px;height:30px;border-radius:7px;border:none;background:transparent;color:var(--text-dim);cursor:pointer;font-size:15px;}
+  .zoom-controls__button:hover{background:var(--panel-2);color:var(--text);}
+  .zoom-controls__value{font-family:'Fira Code',monospace;font-size:11px;width:44px;text-align:center;color:var(--text-dim);}
+
+  

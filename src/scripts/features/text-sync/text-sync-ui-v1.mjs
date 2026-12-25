@@ -1,9 +1,9 @@
-import { fromLegacyScheme, toLegacyScheme } from "./core/model.mjs";
+import { fromLegacyScheme, toLegacyScheme } from "../../../../core/model.mjs";
 import {
   analyzeTextSync,
   applyTextSyncPlan,
   createTextSyncBaseline
-} from "./core/text-sync.mjs";
+} from "../../../../core/text-sync.mjs";
 
 const clone = value => value == null ? value : JSON.parse(JSON.stringify(value));
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
@@ -246,7 +246,7 @@ function installUI() {
   let session = null;
 
   function setStatus(message, error = false) {
-    status.className = error ? "error" : "good";
+    status.className = "text-import__status " + (error ? "text-import__status--error" : "text-import__status--good");
     status.textContent = message;
   }
 
@@ -262,9 +262,9 @@ function installUI() {
 
   function appendChangeList(title, changes) {
     if (!changes.length) return;
-    const section = element("section", "sync-change-section");
+    const section = element("section", "text-sync__change-section");
     section.appendChild(element("strong", "", title));
-    const list = element("ul", "sync-change-list");
+    const list = element("ul", "text-sync__change-list");
     changes.forEach(change => {
       const id = change.id === "__order__" ? "порядок заметок" : change.id;
       list.appendChild(element("li", "", id + " — " + changeLabel(change.kind)));
@@ -290,15 +290,15 @@ function installUI() {
 
   function renderConflicts(conflicts) {
     conflicts.forEach(conflict => {
-      const row = element("div", "sync-conflict");
+      const row = element("div", "text-sync__conflict");
       const isOrder = conflict.id === "__order__";
       const isRelation = String(conflict.kind).startsWith("relationship-");
       const label = isOrder
         ? "Порядок заметок изменён с обеих сторон"
         : (isRelation ? "Связь " + conflict.id : "Заметка " + conflict.id) + " · " + conflict.kind;
-      row.appendChild(element("div", "sync-conflict-title", label));
+      row.appendChild(element("div", "text-sync__conflict-title", label));
 
-      const select = element("select", "sync-conflict-choice");
+      const select = element("select", "text-sync__conflict-choice");
       select.dataset.syncConflict = conflict.id;
       const choices = [
         ["", "Выбери решение"],
@@ -314,7 +314,7 @@ function installUI() {
       row.appendChild(select);
 
       if (!isOrder && !isRelation) {
-        const merge = element("textarea", "sync-merge-text");
+        const merge = element("textarea", "text-sync__merge-text");
         merge.dataset.syncMerge = conflict.id;
         merge.placeholder = "Итоговый объединённый текст";
         merge.hidden = true;
@@ -331,28 +331,28 @@ function installUI() {
     try {
       const { plan } = analyzeTextSyncSession(editorBridge().getRootScheme(), session, textArea.value);
       if (plan.errors.length) {
-        plan.errors.forEach(message => panel.appendChild(element("div", "sync-error", message)));
+        plan.errors.forEach(message => panel.appendChild(element("div", "text-sync__error", message)));
         setStatus("Текст не прошёл проверку. Модель не изменена.", true);
         return;
       }
 
-      panel.appendChild(element("div", "sync-summary",
+      panel.appendChild(element("div", "text-sync__summary",
         "Изменения в тексте: " + plan.textChanges.length +
         " · изменения в модели: " + plan.modelChanges.length +
         " · конфликтов: " + plan.conflicts.length));
       appendChangeList("Текст → модель", plan.textChanges);
       appendChangeList("Модель → текст", plan.modelChanges);
       if (plan.conflicts.length) {
-        panel.appendChild(element("strong", "sync-section-title", "Нужно выбрать, какую версию сохранить"));
+        panel.appendChild(element("strong", "text-sync__section-title", "Нужно выбрать, какую версию сохранить"));
         renderConflicts(plan.conflicts);
       } else if (!plan.textChanges.length && !plan.modelChanges.length) {
-        panel.appendChild(element("div", "sync-no-changes", "Текст и модель согласованы."));
+        panel.appendChild(element("div", "text-sync__no-changes", "Текст и модель согласованы."));
       }
 
       const possibleDeletes = [...plan.fragmentDecisions, ...plan.relationDecisions]
         .some(decision => !decision.text);
       if (possibleDeletes) {
-        const label = element("label", "sync-delete-confirm");
+        const label = element("label", "text-sync__delete-confirm");
         const checkbox = element("input");
         checkbox.type = "checkbox";
         checkbox.id = "textSyncConfirmDeletes";
@@ -361,12 +361,12 @@ function installUI() {
         panel.appendChild(label);
       }
 
-      const apply = element("button", "sync-apply", "Применить синхронизацию");
+      const apply = element("button", "text-sync__apply", "Применить синхронизацию");
       apply.type = "button";
       apply.addEventListener("click", applySync);
       panel.appendChild(apply);
     } catch (error) {
-      panel.appendChild(element("div", "sync-error", error.message || String(error)));
+      panel.appendChild(element("div", "text-sync__error", error.message || String(error)));
       setStatus("Не удалось разобрать текущую модель.", true);
     }
   }
@@ -419,18 +419,18 @@ function installUI() {
       textArea.value = serializeBaselineText(model, session.baseline);
       nameInput.style.display = "none";
       document.getElementById("importDialogTitle").textContent = "ДВУСТОРОННЯЯ СИНХРОНИЗАЦИЯ";
-      document.querySelector("#textImportDialog .import-subtitle").textContent =
+      document.querySelector("#textImportDialog .text-import__subtitle").textContent =
         "Синхронизируется активный уровень: заметки и связи. Контейнеры и вложенные уровни остаются в редакторе структуры.";
-      document.querySelector(".import-help").textContent =
+      document.querySelector(".text-import__help").textContent =
         "Не удаляй HTML-комментарии-якоря: они сохраняют ID заметок. Для новой заметки добавь отдельный абзац; конфликтующие изменения требуют явного выбора. Удаление требует отдельного подтверждения.";
       document.getElementById("btnInsertOpenTag").style.display = "none";
       document.getElementById("btnInsertCloseTag").style.display = "none";
       document.getElementById("btnInsertExample").style.display = "none";
       applyLegacyButton.style.display = "none";
-      document.getElementById("textDiffPanel").classList.remove("visible");
+      document.getElementById("textDiffPanel").classList.remove("text-import__diff--visible");
       document.getElementById("textDiffPanel").innerHTML = "";
       panel.innerHTML = "";
-      overlay.classList.remove("hidden");
+      overlay.classList.remove("text-import--hidden");
       renderPlan();
       if (!session.storageAvailable) {
         setStatus("Локальное хранилище недоступно: базовая версия действует только до закрытия редактора.");
@@ -442,12 +442,12 @@ function installUI() {
       textArea.focus();
     } catch (error) {
       setStatus(error.message || String(error), true);
-      overlay.classList.remove("hidden");
+      overlay.classList.remove("text-import--hidden");
     }
   });
 
   textArea.addEventListener("input", () => {
-    if (session && !overlay.classList.contains("hidden")) renderPlan();
+    if (session && !overlay.classList.contains("text-import--hidden")) renderPlan();
   });
 
   window.addEventListener("ploskost:text-import-closed", () => {

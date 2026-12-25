@@ -1,0 +1,7 @@
+/* ---------- readout ---------- */
+  .workspace-readout{
+    position:fixed;left:14px;bottom:14px;z-index:40;font-size:11px;letter-spacing:.03em;color:var(--text-dim);
+    background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:6px 10px;
+  }
+
+  

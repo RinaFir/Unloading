@@ -8,7 +8,7 @@ import {
   createTextSyncSession,
   persistTextSyncBaseline,
   serializeBaselineText
-} from "../text_sync_ui_v1.mjs";
+} from "../src/scripts/features/text-sync/text-sync-ui-v1.mjs";
 
 function makeScheme() {
   return {

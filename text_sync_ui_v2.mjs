@@ -1,7 +1,7 @@
 import {
   createTextSyncSession, serializeBaselineText, analyzeTextSyncSession,
   applyTextSyncSession, persistTextSyncBaseline
-} from "./text_sync_ui_v1.mjs";
+} from "./src/scripts/features/text-sync/text-sync-ui-v1.mjs";
 import { fromLegacyScheme } from "./core/model.mjs";
 
 const $ = id => document.getElementById(id);
@@ -22,8 +22,8 @@ function mount() {
   const report=el("div"); report.id="textSyncReport"; report.className="sync-report";
   const actions=el("footer"); actions.className="sync-actions";
   const refresh=el("button","Пересчитать"); refresh.type="button";
-  const apply=el("button","Применить изменения"); apply.type="button"; apply.className="primary";
-  actions.append(refresh,apply);
+  const applyButton=el("button","Применить изменения"); applyButton.type="button"; applyButton.className="primary";
+  actions.append(refresh,applyButton);
   dialog.append(head,help,status,textarea,report,actions); overlay.append(dialog); document.body.append(overlay);
 
   let session=null;
@@ -105,7 +105,7 @@ function mount() {
   trigger.addEventListener("click",open);
   close.addEventListener("click",()=>{overlay.hidden=true;});
   refresh.addEventListener("click",renderPlan);
-  apply.addEventListener("click",apply);
+  applyButton.addEventListener("click",apply);
   textarea.addEventListener("input",renderPlan);
   overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.hidden=true;});
 }

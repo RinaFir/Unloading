@@ -1,0 +1,19 @@
+  :root{
+    --bg:#14161A;
+    --panel:#1C1F24;
+    --panel-2:#20232A;
+    --border:#2C3036;
+    --ink:#23262B;
+    --text:#D8DAE0;
+    --text-dim:#82868F;
+    --accent:#FF6A3D;
+    --accent-dim:#7A3220;
+    --arrow:#9BA0AA;
+    --grid-dot:#262A31;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);}
+  body{font-family:'Fira Code',system-ui,sans-serif;color:var(--text);user-select:none;-webkit-user-select:none;}
+  .mono{font-family:'Fira Code',monospace;}
+
+  

@@ -106,7 +106,7 @@ async function assertIntegrity(page, label) {
   const problems = collectModelProblems(model);
   assert.deepEqual(problems, [], `${label}: нарушены инварианты модели`);
 
-  const visibleBlocks = await page.locator("#blocksLayer > .block").count();
+  const visibleBlocks = await page.locator("#blocksLayer > .block-card").count();
   const visibleConnections = await page.locator("#connGroup > .connection").count();
   const current = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
   assert.equal(visibleBlocks, current.blocks.length, `${label}: DOM и модель расходятся по блокам`);
@@ -118,7 +118,7 @@ test("v11: создание, связи, история, удаление и в�
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   const pageErrors = [];
-  page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("pageerror", (error) => pageErrors.push(error.stack || error.message));
 
   await page.goto(origin + ENTRY);
   await page.evaluate(() => localStorage.clear());
@@ -133,8 +133,8 @@ test("v11: создание, связи, история, удаление и в�
   async function createBlock(x, y, text) {
     await page.locator('[data-tool="add"]').click();
     await page.mouse.click(bounds.x + x, bounds.y + y);
-    const blocks = page.locator("#blocksLayer > .block");
-    await blocks.nth((await blocks.count()) - 1).locator(".block-text").fill(text);
+    const blocks = page.locator("#blocksLayer > .block-card");
+    await blocks.nth((await blocks.count()) - 1).locator(".block-card__text").fill(text);
     await page.waitForTimeout(240);
     await assertIntegrity(page, `создание блока «${text}»`);
   }
@@ -215,7 +215,7 @@ test("v11: JSON-вставка сохраняет свободные ID, пер�
   const bounds = await viewport.boundingBox();
   await page.locator('[data-tool="add"]').click();
   await page.mouse.click(bounds.x + 420, bounds.y + 280);
-  await page.locator("#blocksLayer > .block").last().locator(".block-text").fill("Уже существующий блок");
+  await page.locator("#blocksLayer > .block-card").last().locator(".block-card__text").fill("Уже существующий блок");
   await page.waitForTimeout(240);
   let model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
   const existing = model.blocks[0];
@@ -255,7 +255,7 @@ test("v11: JSON-вставка сохраняет свободные ID, пер�
   assert.equal(model.blocks.length, 1, "До подтверждения предпросмотра схема не должна изменяться");
   const viewportClick = { x: bounds.x + 160, y: bounds.y + 125 };
   await page.mouse.click(viewportClick.x, viewportClick.y);
-  const previewBounds = await page.locator("#jsonPlacementPreviewLayer .json-preview-block").first().boundingBox();
+  const previewBounds = await page.locator("#jsonPlacementPreviewLayer .json-placement-preview__block").first().boundingBox();
   assert.ok(previewBounds, "Предпросмотр вставляемого блока не отображается");
   await page.locator("#jsonPlacementConfirm").click();
   await page.waitForFunction(() => !document.querySelector("#jsonPlacementControls"));
@@ -365,7 +365,7 @@ test("v11: предпросмотр позволяет выбрать место
   const bounds = await viewport.boundingBox();
   await page.locator('[data-tool="add"]').click();
   await page.mouse.click(bounds.x + 430, bounds.y + 300);
-  await page.locator("#blocksLayer > .block").last().locator(".block-text").fill("Существующий блок");
+  await page.locator("#blocksLayer > .block-card").last().locator(".block-card__text").fill("Существующий блок");
   await page.waitForTimeout(220);
   const existing = (await page.evaluate(() => window.ploskostEditor.getCurrentScheme())).blocks[0];
   const existingBounds = await page.locator("#block-" + existing.id).boundingBox();
@@ -390,7 +390,7 @@ test("v11: предпросмотр позволяет выбрать место
   await page.waitForSelector("#jsonPlacementControls");
   let model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
   assert.equal(model.blocks.length, 1, "Предпросмотр не должен менять рабочую схему");
-  assert.equal(await page.locator("#jsonPlacementPreviewLayer .json-preview-block").count(), 2,
+  assert.equal(await page.locator("#jsonPlacementPreviewLayer .json-placement-preview__block").count(), 2,
     "В предпросмотре должны отображаться оба блока фрагмента");
   assert.equal(await page.locator("#jsonPlacementPreviewLayer path").count(), 1,
     "В предпросмотре должна отображаться внутренняя связь фрагмента");
@@ -402,7 +402,7 @@ test("v11: предпросмотр позволяет выбрать место
   await page.mouse.click(bounds.x + 250, bounds.y + 120);
   assert.equal(await page.locator("#jsonPlacementConfirm").isDisabled(), false,
     "После переноса в свободное место вставка должна стать доступной");
-  const previewBounds = await page.locator("#jsonPlacementPreviewLayer .json-preview-block").first().boundingBox();
+  const previewBounds = await page.locator("#jsonPlacementPreviewLayer .json-placement-preview__block").first().boundingBox();
   assert.ok(previewBounds, "Не удалось получить положение предпросмотра");
   await page.locator("#jsonPlacementConfirm").click();
   await page.waitForFunction(() => !document.querySelector("#jsonPlacementControls"));
@@ -441,7 +441,7 @@ test("v11: страница оформления загружается без J
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   const pageErrors = [];
-  page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("pageerror", (error) => pageErrors.push(error.stack || error.message));
   await page.goto(origin + "/appearance.html");
   await page.waitForLoadState("domcontentloaded");
   assert.equal(await page.locator("body").count(), 1);

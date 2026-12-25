@@ -1,0 +1,33 @@
+/* ---------- left tool panel ---------- */
+  .toolbar{
+    position:fixed;left:14px;top:74px;z-index:40;
+    box-sizing:border-box;width:60px;align-items:center;
+    background:var(--panel);border:1px solid var(--border);border-radius:12px;
+    padding:8px 6px;display:flex;flex-direction:column;gap:4px;
+    box-shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+  .toolbar__button{
+    width:42px;height:42px;border-radius:8px;border:1px solid transparent;background:transparent;
+    color:var(--text-dim);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;
+  }
+  .toolbar__button:hover{background:var(--panel-2);color:var(--text);}
+  .toolbar__button.toolbar__button--active{background:var(--accent-dim);border-color:var(--accent);color:var(--accent);}
+  .toolbar__separator{height:1px;background:var(--border);margin:4px 2px;}
+  .toolbar__label{
+    font-family:'Fira Code',monospace;font-size:8.5px;letter-spacing:.08em;color:var(--text-dim);
+    text-align:center;text-transform:uppercase;padding:2px 0 4px;
+  }
+  .toolbar__colors{display:flex;flex-wrap:wrap;gap:5px;padding:6px 4px;width:58px;}\n  html{scrollbar-color:#30395d #0b1020;scrollbar-width:thin}*::-webkit-scrollbar{width:9px;height:9px}*::-webkit-scrollbar-track{background:#0b1020}*::-webkit-scrollbar-thumb{background:#30395d;border:2px solid #0b1020;border-radius:8px}*::-webkit-scrollbar-thumb:hover{background:#46547d}
+  .toolbar__swatch{width:16px;height:16px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;}
+  .toolbar__swatch.toolbar__swatch--active{border-color:#fff;}
+ .toolbar__widths{display:flex;gap:5px;padding:2px 4px 6px;justify-content:center;}
+ .toolbar__widths.toolbar__widths--hidden{display:none;}
+  .toolbar__width-button{
+    width:16px;height:16px;border-radius:50%;background:var(--panel-2);border:1px solid var(--border);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .toolbar__width-button.toolbar__width-button--active{border-color:var(--accent);}
+  .toolbar__width-button i{display:block;border-radius:50%;background:var(--text-dim);}
+  .toolbar__width-button.toolbar__width-button--active i{background:var(--accent);}
+
+  

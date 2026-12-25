@@ -1,0 +1,21 @@
+/* ---------- connection action bar ---------- */
+  .connection-actions{
+    position:fixed;top:auto;bottom:76px;left:50%;transform:translateX(-50%);z-index:60;max-width:calc(100vw - 20px);flex-wrap:wrap;justify-content:center;
+    background:var(--panel);border:1px solid var(--accent);border-radius:10px;
+    padding:6px;display:flex;gap:6px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4);
+  }
+  .connection-actions--hidden{display:none;}
+  .connection-hint{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:44;padding:7px 11px;border:1px solid var(--border);border-radius:8px;background:rgba(28,31,36,.96);color:var(--text-dim);font:10px/1.45 'Fira Code',sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap;}
+  .connection-hint--hidden{display:none;}
+  .connection-hint b{color:var(--accent);font-weight:600;}
+  .connection-actions__label{font-family:'Fira Code',monospace;font-size:10.5px;color:var(--text-dim);padding:0 2px;}
+  .connection-actions__button{
+    font-family:'Fira Code',monospace;font-size:11px;background:var(--panel-2);border:1px solid var(--border);
+    color:var(--text);padding:6px 9px;border-radius:6px;cursor:pointer;
+  }
+  .connection-actions__button--active{border-color:var(--accent);color:var(--accent);}
+  .connection-actions__button:hover{border-color:#3a3f47;}
+  .connection-actions__button--danger{color:#ff8a7a;font-weight:600;min-height:38px;padding:8px 13px;border-color:rgba(255,138,122,.45);}
+  @media(max-width:700px){.connection-actions{bottom:82px;width:max-content;max-width:calc(100vw - 16px);gap:5px;padding:7px}.connection-actions__button{min-height:40px;font-size:10px;padding:7px 8px}.connection-actions__label{display:none}}
+
+  

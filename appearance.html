@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#090B18"><title>Ploskost — темы и оформление</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="./appearance_themes.js"></script><script>(()=>{try{
+<script src="./src/scripts/features/appearance/appearance-themes.js"></script><script>(()=>{try{
 const saved=JSON.parse(localStorage.getItem('ploskost.appearance.v1')||'{}');
 const lib=JSON.parse(localStorage.getItem('ploskost.theme-library.v1')||'{}');
 const defs=window.PLOSKOST_THEMES||{},map={};
@@ -136,6 +136,7 @@ let blockMaxWidth=Math.min(640,Math.max(140,Number(localStorage.getItem(WIDTH_KE
 try{appearance={...appearance,...JSON.parse(localStorage.getItem(APPEAR_KEY)||'{}')}}catch(_){}
 let selectedId=appearance.background||Object.keys(DEFAULTS)[0],draft=null,dirty=false,customColors=[];
 if(!themeMap()[selectedId])selectedId=Object.keys(themeMap())[0];
+draft=clone(getTheme(selectedId));
 try{customColors=JSON.parse(localStorage.getItem(COLOR_KEY)||'[]').filter(valid)}catch(_){}
 function saveLibrary(){localStorage.setItem(LIB_KEY,JSON.stringify(library))}
 function themeMap(){const out={};Object.entries(DEFAULTS).forEach(([id,t])=>{if(!(library.hidden||[]).includes(id))out[id]={...clone(t),...(library.overrides?.[id]||{})}});(library.custom||[]).forEach(t=>{if(t?.id)out[t.id]=clone(t)});return out}

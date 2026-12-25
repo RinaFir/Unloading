@@ -1,0 +1,38 @@
+/* ---------- top bar ---------- */
+  .topbar{
+    position:fixed;top:0;left:0;right:0;height:52px;z-index:50;
+    display:flex;align-items:center;gap:14px;padding:0 14px;
+    background:var(--panel);border-bottom:1px solid var(--border);
+  }
+  .scheme-tabs{display:flex;align-items:center;gap:6px;overflow-x:auto;flex:1;min-width:0;padding:6px 0;scrollbar-width:thin;}
+  .scheme-tabs{scrollbar-color:#30395d #0b1020;scrollbar-width:thin;}
+  .scheme-tabs::-webkit-scrollbar{height:6px;}
+  .scheme-tabs::-webkit-scrollbar-track{background:#0b1020;}
+  .scheme-tabs::-webkit-scrollbar-thumb{background:#30395d;border:1px solid #0b1020;border-radius:6px;}
+  .scheme-tabs::-webkit-scrollbar-thumb:hover{background:#46547d;}
+ .scheme-tabs__item{
+    display:flex;align-items:center;gap:6px;padding:6px 8px 6px 12px;border-radius:7px;
+    background:var(--panel-2);border:1px solid var(--border);cursor:pointer;white-space:nowrap;flex:none;
+  }
+ .scheme-tabs__item.scheme-tabs__item--active{border-color:var(--accent);background:rgba(255,106,61,.08);}
+ .scheme-tabs__name{font-size:12.5px;cursor:pointer;}
+ .scheme-tabs__action{
+    background:none;border:none;color:var(--text-dim);font-size:14px;line-height:1;cursor:pointer;
+    padding:2px 4px;border-radius:4px;
+  }
+ .scheme-tabs__action:hover{color:var(--text);background:var(--border);}
+ .scheme-tabs__add{
+    flex:none;width:26px;height:26px;border-radius:7px;border:1px dashed var(--border);
+    background:transparent;color:var(--text-dim);cursor:pointer;font-size:15px;
+  }
+ .scheme-tabs__add:hover{border-color:var(--accent);color:var(--accent);}
+  .history{display:flex;gap:4px;flex:none;align-items:center}.history__button{width:34px;height:34px;padding:0;border:1px solid var(--border);border-radius:7px;background:var(--panel-2);color:var(--text);font:20px/1 'Fira Code',monospace;cursor:pointer}.history__button:disabled{opacity:.28;cursor:default}.history__button:not(:disabled):hover{border-color:var(--accent);color:var(--accent)}
+  .file-actions{display:flex;gap:6px;flex:none;}
+  .file-actions__button{
+    font-family:'Fira Code',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+    background:var(--panel-2);border:1px solid var(--border);color:var(--text-dim);
+    padding:8px 10px;border-radius:7px;cursor:pointer;white-space:nowrap;
+  }
+  .file-actions__button:hover{color:var(--text);border-color:#3a3f47;}
+
+  

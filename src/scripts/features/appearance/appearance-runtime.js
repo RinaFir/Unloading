@@ -32,15 +32,13 @@
     style.textContent=`
       body,body *:not(svg):not(path),html,button,input,textarea,select {font-family:var(--ploskost-font)!important}
       body {font-size:var(--ploskost-font-size)!important}
-      .block-text {font-size:var(--ploskost-font-size)!important}
-      #logo,.tab-name,.file-btn,.tool-label,.setting-field,.settings-head {font-size:var(--ploskost-font-size)!important}
-      .tool-btn,#zoomBar button {font-size:calc(var(--ploskost-font-size) * 1.1)!important}
-      .block,.node-card,.tree-node,.bulk,.inspector-empty,button,input,textarea,select {border-radius:var(--radius)!important}
-      .node-card{background:var(--ploskost-block-1)!important}
-      .node-head{background:var(--panel-2)!important;color:var(--accent)!important}
-      .stage-body,#viewport{background-color:var(--bg)!important}
-      .topbar,#topbar,.stage-head,.statusbar,#readout,#zoomBar,#toolpanel,.rail,.inspector {background-color:var(--panel)!important}
-      button:hover,.tool-btn.active,.tab.active {border-color:var(--accent)!important}
+      .block-card__text {font-size:var(--ploskost-font-size)!important}
+      .scheme-tabs__name,.file-actions__button,.toolbar__label,.block-style-panel__field {font-size:var(--ploskost-font-size)!important}
+      .toolbar__button,.zoom-controls__button {font-size:calc(var(--ploskost-font-size) * 1.1)!important}
+      .block-card,button,input,textarea,select {border-radius:var(--radius)!important}
+      .workspace__viewport {background-color:var(--bg)!important}
+      .topbar,.workspace-readout,.zoom-controls,.toolbar,.block-style-panel {background-color:var(--panel)!important}
+      button:hover,.toolbar__button--active,.scheme-tabs__item--active {border-color:var(--accent)!important}
     `;
     document.head.appendChild(style);
   }catch(e){console.warn("Ploskost appearance settings could not be applied",e);}

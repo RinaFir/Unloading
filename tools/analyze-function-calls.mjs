@@ -8,8 +8,21 @@ const analyzeScopes = eslintScopeModule.analyze || eslintScopeModule.default?.an
 const ROOT = process.cwd();
 const ENTRY = "ploskost_dorabotka_interactions_v11.html";
 const ACTIVE_SOURCES = new Set([
-  ENTRY, "appearance.html", "appearance_themes.js", "appearance_runtime.js",
-  "text_sync_ui_v1.mjs", "core/model.mjs", "core/text-sync.mjs"
+  ENTRY, "appearance.html",
+  "src/scripts/features/appearance/appearance-themes.js",
+  "src/scripts/features/appearance/appearance-runtime.js",
+  "src/scripts/features/text-sync/text-sync-ui-v1.mjs",
+  "src/scripts/app-v11.mjs",
+  "src/scripts/utils/text.mjs",
+  "src/scripts/utils/math.mjs",
+  "src/scripts/model/connection-geometry.mjs",
+  "src/scripts/model/scheme-merge.mjs",
+  "src/scripts/model/legacy-scheme.mjs",
+  "src/scripts/features/text-sync/scheme-text.mjs",
+  "src/scripts/features/text-sync/structured-text-parser.mjs",
+  "src/scripts/features/text-sync/scheme-diff.mjs",
+  "src/scripts/features/import/import-parsers.mjs",
+  "core/model.mjs", "core/text-sync.mjs"
 ]);
 const EXTENSIONS = new Set([".js", ".mjs", ".html"]);
 const SKIP = new Set([".git", "node_modules"]);
@@ -52,7 +65,7 @@ function collectFunctions(ast, sourceName) {
   const nodes = [];
   walk.fullAncestor(ast, (node, _state, ancestors) => {
     if (/FunctionDeclaration|FunctionExpression|ArrowFunctionExpression/.test(node.type)) {
-      const parent = ancestors.at(-1);
+      const parent = ancestors.at(-2);
       let labelNode = node;
       if (parent?.type === "VariableDeclarator") labelNode = parent;
       else if (parent?.type === "Property" || parent?.type === "MethodDefinition") labelNode = parent;
@@ -75,7 +88,7 @@ function resolveFunction(variable) {
 function analyzeSource(source, sourceName, sourceType = "script") {
   let ast;
   try {
-    ast = parse(source, { ecmaVersion: "latest", sourceType, locations: true, allowHashBang: true });
+    ast = parse(source, { ecmaVersion: "latest", sourceType, locations: true, ranges: true, allowHashBang: true });
   } catch (error) {
     return { parseError: sourceName + ":" + error.loc?.line + ": " + error.message, functions: [], edges: [], unresolved: [] };
   }
@@ -192,7 +205,7 @@ async function main() {
   const all = await filesUnder(ROOT);
   const sources = all.filter(file => {
     const rel = normalize(path.relative(ROOT, file));
-    return rel === ENTRY || rel.endsWith(".mjs") || rel.endsWith(".js");
+    return ACTIVE_SOURCES.has(rel);
   });
   const results = [];
   for (const file of sources) {
