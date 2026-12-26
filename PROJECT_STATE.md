@@ -220,7 +220,7 @@
 
 - Рабочая ветка: `refactor/bem-architecture`.
 - Сравнение с `main` обновляется после каждого этапа; `main` не изменялась.
-- На 2026-12-26 подтверждён текущий HEAD `0ff2f62b02a54fe22c496a6867d00da3b71dce60`: Actions run `51941804888` завершился успешно, обе jobs (`node-tests`, `v11-browser-tests`) — success.
+- На 2026-12-26 подтверждён текущий HEAD `d6c42eac620a7b89a3c56a4a8ffec7da4cc641dd`: Actions run `51942080618` завершился успешно, обе jobs (`node-tests`, `v11-browser-tests`) — success.
 - В run `51941804888` проверены извлечённые history, viewport, selection и pan-модули; Node unit tests, DOM-contract, function-call graph и 4 browser scenarios завершились успешно.
 - В `docs/v11-architecture-audit.md` зафиксированы исходная структура IIFE, зависимости, риски и целевые границы модулей; текущий статус модульного переноса обновлён ниже.
 - `editor_v12.mjs` и экспериментальные модули v12 не подменяют текущую реализацию v11.
@@ -351,4 +351,4 @@
 
 - HEAD: `0ff2f62b02a54fe22c496a6867d00da3b71dce60`.
 - GitHub Actions run [51941804888](https://github.com/RinaFir/Unloading/actions/runs/51941804888): Node tests — success; v11 browser tests — success.
-- Сравнение с `main`: ветка опережает на 37 commits, отставание 0; `main` не изменялась.
+- Сравнение с `main`: ветка опережает на 44 commits, отставание 0; `main` не изменялась.
