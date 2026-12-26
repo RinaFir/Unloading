@@ -24,6 +24,7 @@ import { createWorkspaceHistory } from "./features/workspace/workspace-history.m
 import { createViewportController } from "./features/canvas/viewport-controller.mjs";
 import { createSelectionController } from "./features/selection/selection-controller.mjs";
 import { createPanController } from "./features/canvas/pan-controller.mjs";
+import { createBlockDragController } from "./features/blocks/block-drag-controller.mjs";
 
 (function(){
   "use strict";
@@ -158,6 +159,18 @@ import { createPanController } from "./features/canvas/pan-controller.mjs";
   });
   workspaceHistory.restore();
   workspaceHistory.initialize();
+  const blockDragController = createBlockDragController({
+    state,
+    getCurrentScheme: currentScheme,
+    documentRef: document,
+    windowRef: window,
+    setSelectedBlock,
+    setSelectedConnection,
+    renderConnections,
+    positionStylePanel,
+    scheduleSave: workspaceHistory.scheduleSave
+  });
+  const { startBlockDrag } = blockDragController;
   const panController = createPanController({
     state,
     viewport,
@@ -296,40 +309,6 @@ import { createPanController } from "./features/canvas/pan-controller.mjs";
   // ---------- geometry / viewport controller ----------
   // ---------- selection controller ----------
   // ---------- block drag / resize ----------
-  function startBlockDrag(e, block){
-    if(e.button!==undefined&&e.button!==0)return;
-    e.preventDefault();
-    if(!(state.multiSelectedIds||[]).includes(block.id))setSelectedBlock(block.id);
-    setSelectedConnection(null);
-    const group=(state.multiSelectedIds||[block.id]).map(id=>currentScheme().blocks.find(item=>item.id===id)).filter(Boolean);
-    const origins=group.map(item=>({block:item,x:item.x,y:item.y}));
-    const startX=e.clientX,startY=e.clientY,pointerId=e.pointerId;
-    const captureTarget=e.currentTarget;
-    try{captureTarget.setPointerCapture(pointerId);}catch(_){}
-    let moved=false,finished=false;
-    function cleanup(){
-      if(finished)return;finished=true;
-      window.removeEventListener("pointermove",move);
-      window.removeEventListener("pointerup",up);
-      window.removeEventListener("pointercancel",up);
-      try{if(captureTarget.hasPointerCapture(pointerId))captureTarget.releasePointerCapture(pointerId);}catch(_){}
-    }
-    function move(ev){
-      if(ev.pointerId!==pointerId||finished)return;
-      const dx=(ev.clientX-startX)/state.scale,dy=(ev.clientY-startY)/state.scale;
-      if(Math.abs(dx)+Math.abs(dy)>0.5)moved=true;
-      origins.forEach(({block:item,x,y})=>{
-        item.x=x+dx;item.y=y+dy;
-        const el=document.getElementById("block-"+item.id);
-        if(el){el.style.left=item.x+"px";el.style.top=item.y+"px";}
-      });
-      renderConnections();positionStylePanel();
-    }
-    function up(ev){if(ev&&ev.pointerId!==pointerId)return;cleanup();if(moved)workspaceHistory.scheduleSave();}
-    window.addEventListener("pointermove",move);
-    window.addEventListener("pointerup",up);
-    window.addEventListener("pointercancel",up);
-  }
   function startBlockResize(e, block){
     setSelectedBlock(block.id);
     const startX = e.clientX, startY = e.clientY;
