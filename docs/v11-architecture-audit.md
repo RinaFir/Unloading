@@ -1,12 +1,12 @@
 # Архитектурный аудит редактора v11
 
-> Дата аудита: 2026-12-24. Источник: ветка `refactor/bem-architecture`, канонический файл `ploskost_dorabotka_interactions_v11.html`.
-> Документ фиксирует фактические границы текущего v11 и безопасный порядок дальнейшего разделения. Это не отчёт о выполненном переносе: код v11 пока не разделён на новые feature-модули.
+ > Базовый аудит: 2026-12-24. Текущий статус переноса обновлён 2026-12-26 по ветке `refactor/bem-architecture`.
+> Это не завершённый рефакторинг: часть независимых функций уже вынесена в feature/model/utils-модули, но основной IIFE v11 остаётся крупным.
 
 ## 1. Область аудита и границы версий
 
 - Пользовательская точка входа остаётся `ploskost_dorabotka_interactions_v11.html`.
-- Основная логика v11 находится в `src/scripts/app-v11.mjs` как ES module с основным IIFE; после выделения утилит длина файла — около 134 305 символов.
+- Основная логика v11 находится в `src/scripts/app-v11.mjs` как ES module с оставшимся основным IIFE; после выделения текстовых/модельных функций, истории и viewport-контроллера длина файла — около 113 тыс. символов.
 - В HTML остаются четыре JS-подключения: два внешних скрипта оформления, ES module `src/scripts/app-v11.mjs` и ES-модуль `src/scripts/features/text-sync/text-sync-ui-v1.mjs`.
 - Вынесенный IIFE содержит около 147 объявленных именованных функций по статическому поиску. Это инвентаризационная оценка, а не число функций, гарантированно вызываемых в runtime.
 - Внешние активные зависимости v11: `src/scripts/features/appearance/appearance-themes.js`, `src/scripts/features/appearance/appearance-runtime.js`, `src/scripts/app-v11.mjs`, `src/scripts/utils/text.mjs`, `src/scripts/features/text-sync/text-sync-ui-v1.mjs`, `core/model.mjs`, `core/text-sync.mjs`.
@@ -14,14 +14,14 @@
 
 ## 2. Фактические зоны ответственности внутри v11
 
-Сейчас это логические группы функций внутри одного IIFE, а не физически независимые модули.
+Большая часть функций всё ещё сгруппирована внутри IIFE. История рабочего пространства, viewport-операции и несколько чистых model/feature-операций уже физически вынесены; подробный актуальный список приведён в конце документа.
 
 | Зона | Примеры существующих функций | Основная ответственность |
 |---|---|---|
 | Модель legacy-схемы | `makeScheme`, `rootScheme`, `currentScheme`, `normalizeScheme`, `collectSchemeIds` | Структура схемы, нормализация и доступ к текущей схеме |
-| История и сохранение | `historySnapshot`, `trackWorkspaceHistory`, `commitWorkspaceHistory`, `applyHistorySnapshot`, `undoWorkspace`, `redoWorkspace`, `restoreWorkspace`, `persistWorkspaceNow`, `scheduleWorkspaceSave` | Снимки состояния, Undo/Redo, localStorage и восстановление |
+| История и сохранение | `createWorkspaceHistory` в `features/workspace/workspace-history.mjs` | Снимки состояния, Undo/Redo, localStorage и восстановление; приложение передаёт состояние и UI-callback через фабрику |
 | Выделение и интеракции | `setSelectedBlocks`, `setSelectedBlock`, `toggleSelectedBlock`, `setSelectedConnection`, `startBlockDrag`, `startBlockResize`, `startMarqueeSelection`, `moveSelectionToNewSchema` | Состояние выделения и пользовательские жесты |
-| Холст и масштаб | `screenToWorld`, `applyTransform`, `updateReadout`, `zoomAt`, `zoomReset`, `fitToContent`, `startPan` | Координаты, viewport, pan/zoom и readout |
+| Холст и масштаб | `createViewportController` в `features/canvas/viewport-controller.mjs`; `startPan` остаётся в IIFE | Координаты, преобразование холста, zoom/reset/fit и readout; DOM и callbacks передаются через фабрику |
 | Блоки | `addBlockAt`, `deleteBlock`, `duplicateBlock`, `deleteSelected`, `duplicateSelected`, `buildBlockEl`, `renderBlocks` | Команды над блоками и их DOM-представление |
 | Связи | `addConnection`, `connectionGeometry`, `deleteConnection`, `renderConnections`, `renderConnectionActionBar`, `drawArrowHead` | Модель связей, геометрия, SVG и действия над связями |
 | Схемы и навигация | `renderBreadcrumb`, `navigateToLevel`, `openChildScheme`, `renderTabs`, `addScheme`, `switchScheme`, `deleteScheme`, `renameScheme` | Переключение схем, вложенность и навигация |
@@ -124,3 +124,35 @@
 - Рекурсивная синхронизация цветов блоков и вложенных схем перенесена в `src/scripts/model/legacy-scheme.mjs` и покрыта unit-тестом.
 
 - Разбор legacy-разметки `[[БЛОК]]`, создание заметок/контейнеров и преобразование JSON в схемы вынесены в `src/scripts/features/import/import-parsers.mjs`; зависимости генерации ID, палитры и стилей передаются явно.
+
+
+## 6. Актуальный статус разделения — 2026-12-26
+
+### Выделенные и подключённые модули
+
+| Модуль | Фактическая ответственность | Контракт и проверка |
+|---|---|---|
+| `features/workspace/workspace-history.mjs` | Снимки схемы/навигации, commit истории, Undo/Redo, restore/persist, отложенное сохранение | `createWorkspaceHistory({state, storage, clamp, render, fitToContent, onButtonsChange, ...})`; unit-тесты истории и восстановления |
+| `features/canvas/viewport-controller.mjs` | screen-to-world, CSS transform/grid, readout, zoom around cursor, reset и fit-to-content | `createViewportController({state, viewport, world, dotgrid, readout, zoomPct, clamp, getCurrentScheme, positionStylePanel})`; unit-тесты координат и масштаба |
+| `model/legacy-scheme.mjs` | Фабрика legacy-схемы, доступ к текущей/корневой схеме, нормализация стиля, рекурсивная синхронизация цветов | Явные аргументы; unit-тесты |
+| `model/connection-geometry.mjs` | Геометрия концов и контрольных точек кривой связи | Чистые функции; unit-тесты |
+| `model/scheme-merge.mjs` | Слияние импортируемой структуры с сохранением существующей геометрии и стилей | Фабрика с параметрами стиля/палитры; unit-тесты |
+| `features/import/import-parsers.mjs` | Legacy-разметка `[[БЛОК]]` и преобразование JSON в legacy-схемы | Фабрика с генераторами ID, палитрой и стилями; unit-тесты |
+| `features/text-sync/*` | Сериализация, структурированный разбор и расчёт diff | Отдельные тесты парсера/сериализатора/diff |
+| `utils/*` | Чистые текстовые и математические утилиты | Unit-тесты |
+
+### Что остаётся в основном IIFE
+
+- Команды и рендер блоков/связей, выделение и подсветка связей.
+- Drag/resize/marquee, pointer lifecycle, `startPan` и управление инструментами.
+- Навигация по схемам и DOM-рендер вкладок/breadcrumb.
+- UI импорта, конфликт ID, предпросмотр/размещение JSON-фрагмента и подтверждение/отмена.
+- HTML/JSON/PNG export, общая инициализация DOM и обработчики интерфейса.
+
+### Зависимости и риски
+
+- `app-v11.mjs` остаётся единственным крупным потребителем UI/state-контекста. Модули, которые обращаются к DOM, должны получать узлы и callbacks через параметры фабрики.
+- Не перемещать команды блоков/связей до отдельной карты их зависимостей на selection, history, render, workspace persistence и keyboard/pointer handlers.
+- `startPan` оставлен рядом с pointer event lifecycle, поскольку управляет глобальными listeners, pointer capture и cursor state.
+- Модульные тесты подтверждают отдельные контракты, но не заменяют браузерный прогон полного редактора.
+- Результат CI для commits с новыми `workspace` и `canvas` модулями фиксировать только после завершения обоих jobs на одном и том же HEAD.
