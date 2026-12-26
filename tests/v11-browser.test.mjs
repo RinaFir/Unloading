@@ -100,6 +100,26 @@ function collectModelProblems(root) {
   return problems;
 }
 
+async function waitForEditor(page, errors) {
+  try {
+    await page.waitForFunction(() => !!window.ploskostEditor, { timeout: 8000 });
+  } catch (error) {
+    const diagnostic = await page.evaluate(() => ({
+      editorType: typeof window.ploskostEditor,
+      scripts: [...document.querySelectorAll("script[src]")].map(script => ({
+        src: script.getAttribute("src"),
+        type: script.type
+      }))
+    })).catch(() => null);
+    throw new Error(
+      "Редактор v11 не инициализировался. Ошибки браузера: " +
+      (errors.length ? errors.join("\\n") : "не зарегистрированы") +
+      ". Диагностика: " + JSON.stringify(diagnostic) +
+      ". Ожидание: " + error.message
+    );
+  }
+}
+
 async function assertIntegrity(page, label) {
   const model = await page.evaluate(() => window.ploskostEditor?.getRootScheme());
   assert.ok(model, `${label}: публичный API редактора не вернул корневую схему`);
@@ -119,11 +139,13 @@ test("v11: создание, связи, история, удаление и в�
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.stack || error.message));
+  page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
+  page.on("requestfailed", request => pageErrors.push("request failed: " + request.url() + " — " + request.failure()?.errorText));
 
   await page.goto(origin + ENTRY);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.waitForFunction(() => !!window.ploskostEditor);
+  await waitForEditor(page, pageErrors);
   await assertIntegrity(page, "пустой запуск");
 
   const viewport = page.locator("#viewport");
@@ -357,6 +379,8 @@ test("v11: предпросмотр позволяет выбрать место
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
+  page.on("requestfailed", request => pageErrors.push("request failed: " + request.url() + " — " + request.failure()?.errorText));
   await page.goto(origin + ENTRY);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
