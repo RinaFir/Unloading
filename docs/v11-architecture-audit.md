@@ -165,4 +165,4 @@
 - Selection controller вынесен в `features/selection/selection-controller.mjs`; его DOM/state/render зависимости передаются явно.
 - Pan gesture вынесен в `features/canvas/pan-controller.mjs`; pointer listeners и capture lifecycle теперь инкапсулированы в контроллере.
 - В обоих случаях основной IIFE только создаёт контроллеры и использует возвращённые методы.
-- CI run `51941804888` подтверждает Node tests и browser tests на HEAD `0ff2f62b02a54fe22c496a6867d00da3b71dce60`.
+- CI run `51942080618` подтверждает Node tests и browser tests на HEAD `d6c42eac620a7b89a3c56a4a8ffec7da4cc641dd`.
