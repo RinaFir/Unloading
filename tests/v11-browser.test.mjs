@@ -515,7 +515,22 @@ test("v11: drag перемещает одиночный блок и группу
   }, { id: a.id, x: initialA.x + 36, y: initialA.y + 24 });
   await assertIntegrity(page, "перемещение одного блока");
 
-  await page.locator("#block-" + b.id).click({ modifiers: ["Control"], position: { x: 30, y: 30 } });
+  const aBounds = await page.locator("#block-" + a.id).boundingBox();
+  const bBounds = await page.locator("#block-" + b.id).boundingBox();
+  assert.ok(aBounds && bBounds, "Не удалось получить геометрию блоков для группового выделения");
+  const selectionStart = {
+    x: Math.max(bounds.x + 8, Math.min(aBounds.x, bBounds.x) - 18),
+    y: Math.max(bounds.y + 8, Math.min(aBounds.y, bBounds.y) - 18)
+  };
+  const selectionEnd = {
+    x: Math.min(bounds.x + bounds.width - 8, Math.max(aBounds.x + aBounds.width, bBounds.x + bBounds.width) + 18),
+    y: Math.min(bounds.y + bounds.height - 8, Math.max(aBounds.y + aBounds.height, bBounds.y + bBounds.height) + 18)
+  };
+  await page.mouse.move(selectionStart.x, selectionStart.y);
+  await page.mouse.down();
+  await page.mouse.move(selectionEnd.x, selectionEnd.y, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForFunction(() => document.querySelectorAll("#blocksLayer > .block-card--selected").length === 2);
   await dragHandle(a.id, 20, 16);
   await page.waitForFunction(({ aId, bId, ax, ay, bx, by }) => {
     const blocks = window.ploskostEditor.getCurrentScheme().blocks;
@@ -530,12 +545,18 @@ test("v11: drag перемещает одиночный блок и группу
   });
   await assertIntegrity(page, "групповое перемещение блоков");
 
-  await page.waitForFunction(({ aId, bId }) => {
+  await page.waitForFunction(({ aId, bId, ax, ay, bx, by }) => {
     const saved = JSON.parse(localStorage.getItem("ploskost.workspace.v1") || "null");
     const scheme = saved?.schemes?.find(item => item.blocks.some(block => block.id === aId));
-    return scheme?.blocks.some(block => block.id === bId)
-      && scheme.blocks.find(block => block.id === aId)?.x > 0;
-  }, { aId: a.id, bId: b.id });
+    const a = scheme?.blocks.find(block => block.id === aId);
+    const b = scheme?.blocks.find(block => block.id === bId);
+    return a && b && Math.abs(a.x - ax) < 0.1 && Math.abs(a.y - ay) < 0.1
+      && Math.abs(b.x - bx) < 0.1 && Math.abs(b.y - by) < 0.1;
+  }, {
+    aId: a.id, bId: b.id,
+    ax: initialA.x + 56, ay: initialA.y + 40,
+    bx: initialB.x + 20, by: initialB.y + 16
+  });
   await page.reload();
   await waitForEditor(page, pageErrors);
   model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
