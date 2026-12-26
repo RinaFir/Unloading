@@ -23,6 +23,7 @@ const ACTIVE_SOURCES = new Set([
   "src/scripts/features/text-sync/scheme-diff.mjs",
   "src/scripts/features/import/import-parsers.mjs",
   "src/scripts/features/workspace/workspace-history.mjs",
+  "src/scripts/features/canvas/viewport-controller.mjs",
   "core/model.mjs", "core/text-sync.mjs"
 ]);
 const EXTENSIONS = new Set([".js", ".mjs", ".html"]);
