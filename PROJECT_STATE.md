@@ -1,6 +1,6 @@
 # Состояние проекта Ploskost
 
- > **Актуальность записи:** 2026-12-26  
+> **Актуальность записи:** 2026-12-26  
 > **Опубликованный fallback:** `RinaFir/Unloading`, ветка `main`, файл `ploskost_dorabotka_interactions_v11.html`.  
 > **Текущая ветка файлового рефакторинга:** `refactor/bem-architecture`; именно её код описывают разделы о новой структуре.  
 > **Правило безопасности:** `main` не изменять до отдельного решения пользователя.  
@@ -286,8 +286,9 @@
 ### Что теперь действительно лежит в отдельных файлах
 
 - CSS v11: 9 файлов под `src/styles/`, подключены в исходном порядке каскада.
-- Вход v11: `src/scripts/app-v11.mjs`, ES module.
+- Вход v11: `src/scripts/app-v11.mjs`, ES module; основной IIFE ещё крупный.
 - Общие функции: `utils/text.mjs`, `utils/math.mjs`.
+- Feature-контроллеры: `features/workspace/workspace-history.mjs`, `features/canvas/viewport-controller.mjs`.
 - Модель: `model/legacy-scheme.mjs`, `model/connection-geometry.mjs`, `model/scheme-merge.mjs`.
 - Текстовая feature: сериализатор, структурированный парсер и diff под `features/text-sync/`.
 - Импорт: разбор legacy-разметки и JSON под `features/import/`.
@@ -296,9 +297,10 @@
 
 ### Что ещё не завершено
 
-- `app-v11.mjs` всё ещё содержит основной IIFE объёмом около 118 496 символов. В нём остаются DOM/UI, холст, история/сохранение, блоки, связи, HTML-импорт и экспорт.
+- `app-v11.mjs` всё ещё содержит основной IIFE объёмом около 113 тыс. символов. В нём остаются блоки, связи, выделение, pointer-жесты, импортный UI/размещение, экспорт и DOM-инициализация.
+- `features/workspace/workspace-history.mjs` и `features/canvas/viewport-controller.mjs` уже подключены из `app-v11.mjs`.
 - `src/styles/features/overlays.css` пока объединяет несколько панелей и диалогов.
-- Отдельные feature-модули `canvas`, `blocks`, `connections`, `history`, `persistence`, `export` и UI-контроллеры ещё не выделены.
+- Команды блоков/связей, selection controller, pointer interactions, рендеринг, import UI/preview и export pipeline ещё не выделены.
 - Сборка deploy-страницы из `src/` ещё не создана; HTML v11 остаётся точкой входа и deploy-артефактом.
 - Следующие переносы должны выполняться по одному логическому модулю с явными зависимостями и тестами; механическое разрезание IIFE не допускается.
 
