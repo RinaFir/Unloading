@@ -29,7 +29,9 @@ python -m http.server 8000
 
 - `ploskost_dorabotka_interactions_v11.html` — deploy-страница v11 и HTML-точка входа.
 - `src/styles/` — 9 CSS-файлов: базовые правила, layout, компоненты и overlays.
-- `src/scripts/app-v11.mjs` — модульная точка входа v11; основной IIFE пока остаётся единым.
+- `src/scripts/app-v11.mjs` — ES-module точка входа v11; основной IIFE ещё содержит большую часть UI и команд.
+- `src/scripts/features/workspace/workspace-history.mjs` — история, Undo/Redo и сохранение рабочего пространства.
+- `src/scripts/features/canvas/viewport-controller.mjs` — координаты холста, масштабирование и вписывание схемы.
 - `src/scripts/utils/` — общие текстовые и математические функции; геометрия связей находится в `src/scripts/model/connection-geometry.mjs`.
 - `src/scripts/model/` — legacy-модель схем, геометрия связей и слияние импортированных схем.
 - `src/scripts/features/text-sync/` — сериализация, разбор и сравнение текстового представления схемы.
