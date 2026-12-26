@@ -102,7 +102,7 @@ function collectModelProblems(root) {
 
 async function waitForEditor(page, errors) {
   try {
-    await page.waitForFunction(() => !!window.ploskostEditor, { timeout: 8000 });
+    await page.waitForFunction(() => !!window.ploskostEditor, null, { timeout: 8000 });
   } catch (error) {
     const diagnostic = await page.evaluate(() => ({
       editorType: typeof window.ploskostEditor,
