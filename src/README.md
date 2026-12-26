@@ -39,8 +39,13 @@ src/
         │   ├── appearance-themes.js
         │   └── appearance-runtime.js
         ├── canvas/
+        │   ├── pan-controller.mjs
+        │   ├── pan-controller.test.mjs
         │   ├── viewport-controller.mjs
         │   └── viewport-controller.test.mjs
+        ├── selection/
+        │   ├── selection-controller.mjs
+        │   └── selection-controller.test.mjs
         ├── import/
         │   ├── import-parsers.mjs
         │   └── import-parsers.test.mjs
@@ -100,7 +105,8 @@ src/
 ## Что пока не сделано
 
 - Основной IIFE в `app-v11.mjs` ещё не разделён полностью: остаются блоки, связи, выделение, импортный UI/размещение, экспорт и DOM-инициализация.
-- `startPan` и pointer-жесты пока остаются в IIFE; viewport-контроллер содержит только координатные и масштабные операции.
+- `startPan` вынесен в `features/canvas/pan-controller.mjs`; drag/resize блоков и marquee selection пока остаются в IIFE.
+- Контроллер выделения вынесен; обработчики взаимодействий, которые инициируют/завершают drag, resize и marquee, пока остаются в IIFE.
 - CSS v11 разделён на 9 файлов; `features/overlays.css` пока укрупнён.
 - `src/` ещё не является единственным источником deploy-страницы.
 - Сборщик и автоматическая генерация deploy-HTML не созданы.
