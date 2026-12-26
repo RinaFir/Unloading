@@ -141,8 +141,6 @@ test("v11: создание, связи, история, удаление и в�
   page.on("pageerror", (error) => pageErrors.push(error.stack || error.message));
   page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
   page.on("requestfailed", request => pageErrors.push("request failed: " + request.url() + " — " + request.failure()?.errorText));
-  page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
-  page.on("requestfailed", request => pageErrors.push("request failed: " + request.url() + " — " + request.failure()?.errorText));
 
   await page.goto(origin + ENTRY);
   await page.evaluate(() => localStorage.clear());
