@@ -23,6 +23,7 @@ import { createImportParsers } from "./features/import/import-parsers.mjs";
 import { createWorkspaceHistory } from "./features/workspace/workspace-history.mjs";
 import { createViewportController } from "./features/canvas/viewport-controller.mjs";
 import { createSelectionController } from "./features/selection/selection-controller.mjs";
+import { createPanController } from "./features/canvas/pan-controller.mjs";
 
 (function(){
   "use strict";
@@ -157,6 +158,16 @@ import { createSelectionController } from "./features/selection/selection-contro
   });
   workspaceHistory.restore();
   workspaceHistory.initialize();
+  const panController = createPanController({
+    state,
+    viewport,
+    windowRef: window,
+    applyTransform,
+    updateReadout,
+    positionStylePanel,
+    updateCursor
+  });
+  const { startPan } = panController;
   const blockWidthValue = document.getElementById("blockWidthValue");
   function applyGlobalBlockWidth(value){
     globalBlockMaxWidth = clamp(Math.round(Number(value)||320),140,640);
@@ -283,33 +294,6 @@ import { createSelectionController } from "./features/selection/selection-contro
   }
 
   // ---------- geometry / viewport controller ----------
-  function startPan(e){
-    if(e.button!==undefined&&e.button!==0&&e.button!==1)return;
-    e.preventDefault();
-    const startX=e.clientX,startY=e.clientY,orig={x:state.pan.x,y:state.pan.y},pointerId=e.pointerId;
-    const target=e.currentTarget&&e.currentTarget.setPointerCapture?e.currentTarget:viewport;
-    try{if(pointerId!==undefined)target.setPointerCapture(pointerId);}catch(_){}
-    let finished=false;
-    viewport.style.cursor="grabbing";
-    function cleanup(){
-      if(finished)return;finished=true;
-      window.removeEventListener("pointermove",move);
-      window.removeEventListener("pointerup",up);
-      window.removeEventListener("pointercancel",up);
-      try{if(pointerId!==undefined&&target.hasPointerCapture(pointerId))target.releasePointerCapture(pointerId);}catch(_){}
-      updateCursor();
-    }
-    function move(ev){
-      if(finished||(pointerId!==undefined&&ev.pointerId!==pointerId))return;
-      state.pan.x=orig.x+(ev.clientX-startX);state.pan.y=orig.y+(ev.clientY-startY);
-      applyTransform();updateReadout();positionStylePanel();
-    }
-    function up(ev){if(ev&&pointerId!==undefined&&ev.pointerId!==pointerId)return;cleanup();}
-    window.addEventListener("pointermove",move);
-    window.addEventListener("pointerup",up);
-    window.addEventListener("pointercancel",up);
-  }
-
   // ---------- selection controller ----------
   // ---------- block drag / resize ----------
   function startBlockDrag(e, block){
