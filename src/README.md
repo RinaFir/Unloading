@@ -1,6 +1,6 @@
 # Исходники Ploskost
 
-Эта папка содержит исходные стили и JavaScript текущей архитектурной ветки. Пользовательская deploy-точка входа пока остаётся в корне репозитория: `ploskost_dorabotka_interactions_v11.html`.
+Эта папка содержит исходные стили и JavaScript текущей архитектурной ветки. Пользовательская deploy-точка входа пока остаётся в корне репозитория: `ploskost_dorabotka_interactions_v11.html`. Ветка работы: `refactor/bem-architecture`; `main` сохраняется как рабочий fallback и не изменяется рефакторингом.
 
 ## Текущее дерево
 
@@ -22,20 +22,39 @@ src/
 │       └── overlays.css
 └── scripts/
     ├── app-v11.mjs
-    ├── model/
-    │   ├── legacy-scheme.mjs
-    │   └── legacy-scheme.test.mjs
     ├── utils/
+    │   ├── math.mjs
+    │   ├── math.test.mjs
     │   ├── text.mjs
-    │   ├── text.test.mjs
-    │   ├── geometry.mjs
-    │   └── geometry.test.mjs
+    │   └── text.test.mjs
+    ├── model/
+    │   ├── connection-geometry.mjs
+    │   ├── connection-geometry.test.mjs
+    │   ├── legacy-scheme.mjs
+    │   ├── legacy-scheme.test.mjs
+    │   ├── scheme-merge.mjs
+    │   └── scheme-merge.test.mjs
     └── features/
         ├── appearance/
         │   ├── appearance-themes.js
         │   └── appearance-runtime.js
-        └── text-sync/
-            └── text-sync-ui-v1.mjs
+        ├── canvas/
+        │   ├── viewport-controller.mjs
+        │   └── viewport-controller.test.mjs
+        ├── import/
+        │   ├── import-parsers.mjs
+        │   └── import-parsers.test.mjs
+        ├── text-sync/
+        │   ├── scheme-diff.mjs
+        │   ├── scheme-diff.test.mjs
+        │   ├── scheme-text.mjs
+        │   ├── scheme-text.test.mjs
+        │   ├── structured-text-parser.mjs
+        │   ├── structured-text-parser.test.mjs
+        │   └── text-sync-ui-v1.mjs
+        └── workspace/
+            ├── workspace-history.mjs
+            └── workspace-history.test.mjs
 ```
 
 ## Карта ответственности
@@ -50,37 +69,39 @@ src/
 | `styles/components/workspace-readout.css` | Индикатор состояния рабочей области | Вынесен |
 | `styles/components/connection-actions.css` | Панель действий со связями | Вынесен |
 | `styles/components/block-card.css` | Карточки блоков | Вынесен |
-| `styles/features/overlays.css` | Инспектор, экспорт, навигация, импорт и синхронизация | Вынесен; требуется дальнейшее дробление |
-| Путь | Назначение | Статус |
-|---|---|---|
-| `scripts/app-v11.mjs` | Точка входа v11 и основной IIFE | ES module; IIFE пока единый |
-| `scripts/model/connection-geometry.mjs` | Расчёт точек пересечения блоков и контрольных точек кривой связи | Выделен; тестируется отдельно |
-| `scripts/model/scheme-merge.mjs` | Слияние импортированной схемы с текущей: сохранение позиций/стилей/ID вложенности и фильтрация связей | Выделен; тестируется отдельно |
-| `scripts/model/legacy-scheme.mjs` | Создание схем, поиск корневой/текущей вложенной схемы, нормализация стиля и рекурсивная синхронизация цветов | Выделен; тестируется отдельно |
+| `styles/features/overlays.css` | Инспектор, экспорт, навигация, импорт и синхронизация | Вынесен; требует дальнейшего дробления |
+| `scripts/app-v11.mjs` | Точка входа v11 и оставшийся IIFE приложения | ES module; большая часть UI и команд пока остаётся здесь |
+| `scripts/features/workspace/workspace-history.mjs` | Снимки состояния, Undo/Redo, сохранение и восстановление рабочего пространства | Выделен; зависимости передаются фабрике |
+| `scripts/features/canvas/viewport-controller.mjs` | Преобразование координат, pan/zoom, вписывание схемы, индикатор масштаба | Выделен; DOM-узлы и callbacks передаются фабрике |
+| `scripts/model/connection-geometry.mjs` | Геометрия точек подключения и кривых связей | Выделен; тестируется отдельно |
+| `scripts/model/scheme-merge.mjs` | Слияние импортированной схемы с текущей | Выделен; тестируется отдельно |
+| `scripts/model/legacy-scheme.mjs` | Создание схем, поиск текущего уровня, нормализация стиля и синхронизация цветов | Выделен; тестируется отдельно |
 | `scripts/utils/math.mjs` | Общие математические функции (`clamp`) | Выделен; тестируется отдельно |
 | `scripts/utils/text.mjs` | Чистые текстовые функции: экранирование, кодирование метаданных, имя файла, перенос текста | Выделен; тестируется отдельно |
 | `scripts/features/appearance/appearance-themes.js` | Определения встроенных тем и палитр | Перенесён; classic script, публикует `window.PLOSKOST_THEMES` |
-| `scripts/features/appearance/appearance-runtime.js` | Чтение настроек и применение темы/типографики | Перенесён; classic script, использует `window.PLOSKOST_THEMES` |
-| `scripts/features/text-sync/scheme-diff.mjs` | Расчёт изменений между схемами: блоки, вложенность, порядок и связи | Выделен; тестируется отдельно |
+| `scripts/features/appearance/appearance-runtime.js` | Чтение настроек и применение темы/типографики | Перенесён; classic script |
 | `scripts/features/import/import-parsers.mjs` | Разбор legacy-разметки `[[БЛОК]]` и преобразование JSON в схемы | Выделен; тестируется отдельно |
-| `scripts/features/text-sync/structured-text-parser.mjs` | Разбор структурированного текста в legacy-модель с проверкой ID и связей | Выделен; тестируется отдельно |
-| `scripts/features/text-sync/scheme-text.mjs` | Сериализация legacy-схемы в текст с устойчивыми ID блоков и метаданными связей | Выделен; тестируется отдельно |
-| `scripts/features/text-sync/text-sync-ui-v1.mjs` | UI двусторонней синхронизации текста и схемы | Перенесён; ES module |
-| `core/model.mjs`, `core/text-sync.mjs` (вне `src/`) | Общие модельные и текстовые операции, используемые UI синхронизации | Оставлены в `core/`, так как являются зависимостями нескольких частей репозитория |
+| `scripts/features/text-sync/scheme-diff.mjs` | Расчёт изменений между схемами | Выделен; тестируется отдельно |
+| `scripts/features/text-sync/scheme-text.mjs` | Сериализация legacy-схемы в текст | Выделен; тестируется отдельно |
+| `scripts/features/text-sync/structured-text-parser.mjs` | Разбор структурированного текста в legacy-модель | Выделен; тестируется отдельно |
+| `scripts/features/text-sync/text-sync-ui-v1.mjs` | UI двусторонней синхронизации текста и схемы | Подключён как ES module |
+| `core/model.mjs`, `core/text-sync.mjs` (вне `src/`) | Общие операции, используемые UI синхронизации | Оставлены в `core/`, так как являются зависимостями нескольких частей репозитория |
 
 ## Правила навигации и зависимостей
 
-1. `app-v11.mjs` — модульная точка входа с временным монолитным IIFE внутри, а не целевая конечная архитектура.
-2. При выделении функций из него сначала фиксировать входы, выходы, изменяемое состояние, DOM-зависимости и побочные эффекты.
-3. Новые feature-модули размещать в `scripts/features/<feature>/`; внутри разделять `commands`, `view` и `controller`, только когда у частей есть реальные независимые контракты.
+1. HTML в корне остаётся deploy-точкой входа; `app-v11.mjs` — модульная точка входа приложения.
+2. Перед выделением функций фиксировать входы, выходы, изменяемое состояние, DOM-зависимости и побочные эффекты.
+3. Новые feature-модули размещать в `scripts/features/<feature>/`; разделять commands/view/controller только при наличии независимых контрактов.
 4. Чистые операции над данными не должны импортировать DOM/UI.
-5. Общие зависимости не перемещать, пока не проверены все их импорты и тесты во всех версиях редактора.
-6. Не использовать номер версии файла как критерий принадлежности: принадлежность определяется реальными импортами и точками входа.
+5. Состояние и DOM передавать через аргументы фабрики/контроллера; не добавлять скрытые глобальные зависимости.
+6. Общие зависимости не перемещать, пока не проверены все их импорты и тесты во всех версиях редактора.
+7. Не использовать номер версии файла как критерий принадлежности: принадлежность определяется реальными импортами и точками входа.
 
 ## Что пока не сделано
 
-- Основной IIFE в `app-v11.mjs` ещё не разрезан на feature-модули.
-- CSS v11 разделён на 9 файлов по областям ответственности; файл `features/overlays.css` пока остаётся укрупнённым.
+- Основной IIFE в `app-v11.mjs` ещё не разделён полностью: остаются блоки, связи, выделение, импортный UI/размещение, экспорт и DOM-инициализация.
+- `startPan` и pointer-жесты пока остаются в IIFE; viewport-контроллер содержит только координатные и масштабные операции.
+- CSS v11 разделён на 9 файлов; `features/overlays.css` пока укрупнён.
 - `src/` ещё не является единственным источником deploy-страницы.
 - Сборщик и автоматическая генерация deploy-HTML не созданы.
 - Проверки циклических/запрещённых импортов ещё не добавлены.
