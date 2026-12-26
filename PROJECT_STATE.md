@@ -96,6 +96,8 @@
 | `src/scripts/features/text-sync/text-sync-ui-v1.mjs` | Активный подключённый UI синхронизации. |
 | `src/scripts/features/workspace/workspace-history.mjs` | История рабочего пространства, Undo/Redo, сохранение и восстановление; состояние и UI-callback передаются фабрике. |
 | `src/scripts/features/canvas/viewport-controller.mjs` | Преобразование координат, масштабирование и вписывание схемы; DOM-узлы и callback позиционирования панели передаются фабрике. |
+| `src/scripts/features/canvas/pan-controller.mjs` | Pan-жест, pointer capture, listeners и очистка; зависимости передаются фабрике. |
+| `src/scripts/features/selection/selection-controller.mjs` | Выделение блоков/связей и подсветка; state, DOM и render callbacks передаются фабрике. |
 | `core/model.mjs` | Активная зависимость v11 для преобразования legacy-схемы в/из модели синхронизации; также используется экспериментом v12. |
 | `core/text-sync.mjs` | Активная зависимость v11 для анализа/применения текстовой синхронизации; также используется экспериментом v12. |
 | `index.html` | Перенаправляет на актуальный редактор v11. |
@@ -218,8 +220,8 @@
 
 - Рабочая ветка: `refactor/bem-architecture`.
 - Сравнение с `main` обновляется после каждого этапа; `main` не изменялась.
-- На 2026-12-26 проверен HEAD `5243dfb37fe921b231808c52888e2e74126a33c6`: Actions run `51806813881` завершился успешно, обе jobs (`node-tests`, `v11-browser-tests`) — success.
-- После этого HEAD получил дополнительные commits с выделением `workspace-history` и `viewport-controller`; их новый CI run требуется проверить отдельно, не переносить на них старый результат.
+- На 2026-12-26 подтверждён текущий HEAD `0ff2f62b02a54fe22c496a6867d00da3b71dce60`: Actions run `51941804888` завершился успешно, обе jobs (`node-tests`, `v11-browser-tests`) — success.
+- В run `51941804888` проверены извлечённые history, viewport, selection и pan-модули; Node unit tests, DOM-contract, function-call graph и 4 browser scenarios завершились успешно.
 - В `docs/v11-architecture-audit.md` зафиксированы исходная структура IIFE, зависимости, риски и целевые границы модулей; текущий статус модульного переноса обновлён ниже.
 - `editor_v12.mjs` и экспериментальные модули v12 не подменяют текущую реализацию v11.
 
@@ -288,7 +290,7 @@
 - CSS v11: 9 файлов под `src/styles/`, подключены в исходном порядке каскада.
 - Вход v11: `src/scripts/app-v11.mjs`, ES module; основной IIFE ещё крупный.
 - Общие функции: `utils/text.mjs`, `utils/math.mjs`.
-- Feature-контроллеры: `features/workspace/workspace-history.mjs`, `features/canvas/viewport-controller.mjs`.
+- Feature-контроллеры: `features/workspace/workspace-history.mjs`, `features/canvas/viewport-controller.mjs`, `features/canvas/pan-controller.mjs`, `features/selection/selection-controller.mjs`.
 - Модель: `model/legacy-scheme.mjs`, `model/connection-geometry.mjs`, `model/scheme-merge.mjs`.
 - Текстовая feature: сериализатор, структурированный парсер и diff под `features/text-sync/`.
 - Импорт: разбор legacy-разметки и JSON под `features/import/`.
@@ -297,8 +299,8 @@
 
 ### Что ещё не завершено
 
-- `app-v11.mjs` всё ещё содержит основной IIFE объёмом около 113 тыс. символов. В нём остаются блоки, связи, выделение, pointer-жесты, импортный UI/размещение, экспорт и DOM-инициализация.
-- `features/workspace/workspace-history.mjs` и `features/canvas/viewport-controller.mjs` уже подключены из `app-v11.mjs`.
+- `app-v11.mjs` всё ещё содержит основной IIFE объёмом около 111 тыс. символов. В нём остаются блоки, связи, выделение, pointer-жесты, импортный UI/размещение, экспорт и DOM-инициализация.
+- `features/workspace/workspace-history.mjs`, `features/canvas/viewport-controller.mjs`, `features/canvas/pan-controller.mjs` и `features/selection/selection-controller.mjs` подключены из `app-v11.mjs`.
 - `src/styles/features/overlays.css` пока объединяет несколько панелей и диалогов.
 - Команды блоков/связей, selection controller, pointer interactions, рендеринг, import UI/preview и export pipeline ещё не выделены.
 - Сборка deploy-страницы из `src/` ещё не создана; HTML v11 остаётся точкой входа и deploy-артефактом.
@@ -327,3 +329,26 @@
 - Выделены: общие текстовые/математические утилиты; legacy-модель схем; геометрия связей; слияние схем; импортные парсеры; сериализация/разбор/diff текстового представления; история рабочего пространства; viewport-контроллер.
 - Не выделены: команды блоков и связей, selection controller, pointer interactions, рендеринг, UI импортёра/предпросмотра, экспорт и общая DOM-инициализация.
 - CSS: 9 файлов в `src/styles/`; отдельный build pipeline отсутствует.
+
+
+**2026-12-26 — выделение контроллера выделения**
+
+- Добавлен `src/scripts/features/selection/selection-controller.mjs`.
+- Вынесены `setSelectedBlocks`, `setSelectedBlock`, `toggleSelectedBlock`, `setSelectedConnection` и `updateConnectHighlight`.
+- Модуль получает состояние, текущую схему, `document`, панель стилей, рендер связей и синхронизацию панели через фабрику.
+- Добавлены 4 unit-теста: фильтрация/дедупликация ID, синхронизация CSS-классов, toggle, очистка выбора при выборе связи и подсветка источника связи.
+- В `app-v11.mjs` прежние функции заменены API контроллера; drag/resize и обработчики, инициирующие selection, остались в IIFE.
+
+**2026-12-26 — выделение pan-жеста**
+
+- Добавлен `src/scripts/features/canvas/pan-controller.mjs`.
+- Перенесён `startPan`: pointer capture, фильтрация pointerId, движение холста, завершение/cancel, удаление listeners и возврат cursor.
+- Контроллер получает state, viewport, window и callbacks обновления transform/readout/панели/cursor через фабрику.
+- Добавлены 3 unit-теста: primary/middle button, игнорирование чужого pointerId, capture/release и cleanup при pointercancel.
+- В `app-v11.mjs` обработчик подключён как `startPan` из canvas controller; drag/resize блоков и marquee selection остаются отдельным следующим этапом.
+
+**CI после выделения canvas и selection**
+
+- HEAD: `0ff2f62b02a54fe22c496a6867d00da3b71dce60`.
+- GitHub Actions run [51941804888](https://github.com/RinaFir/Unloading/actions/runs/51941804888): Node tests — success; v11 browser tests — success.
+- Сравнение с `main`: ветка опережает на 37 commits, отставание 0; `main` не изменялась.
