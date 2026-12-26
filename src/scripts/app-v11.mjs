@@ -20,6 +20,7 @@ import { createStructuredTextParser } from "./features/text-sync/structured-text
 import { buildStructuredDiff } from "./features/text-sync/scheme-diff.mjs";
 import { createSchemeMerger } from "./model/scheme-merge.mjs";
 import { createImportParsers } from "./features/import/import-parsers.mjs";
+import { createWorkspaceHistory } from "./features/workspace/workspace-history.mjs";
 
 (function(){
   "use strict";
@@ -74,53 +75,21 @@ import { createImportParsers } from "./features/import/import-parsers.mjs";
   };
   state.currentSchemeId = state.schemes[0].id;
 
-  // Рабочее пространство хранится отдельно от настроек оформления.
-  const WORKSPACE_STORAGE_KEY = "ploskost.workspace.v1";
-  let workspaceSaveTimer = null;
-  const undoStack=[],redoStack=[];let lastHistorySnapshot="";let historyApplying=false;
-  const HISTORY_LIMIT=100;
-  function historySnapshot(){return JSON.stringify({schemes:state.schemes,currentSchemeId:state.currentSchemeId,navPath:state.navPath});}
-  function updateHistoryButtons(){const u=document.getElementById("btnUndo"),r=document.getElementById("btnRedo");if(u)u.disabled=!undoStack.length;if(r)r.disabled=!redoStack.length;}
-  function trackWorkspaceHistory(){if(historyApplying)return;const next=historySnapshot();if(!lastHistorySnapshot){lastHistorySnapshot=next;return;}if(next===lastHistorySnapshot)return;undoStack.push(lastHistorySnapshot);if(undoStack.length>HISTORY_LIMIT)undoStack.shift();redoStack.length=0;lastHistorySnapshot=next;updateHistoryButtons();}
-  function commitWorkspaceHistory(beforeSnapshot){if(historyApplying)return;const next=historySnapshot();if(next===beforeSnapshot)return;undoStack.push(beforeSnapshot);if(undoStack.length>HISTORY_LIMIT)undoStack.shift();redoStack.length=0;lastHistorySnapshot=next;updateHistoryButtons();}
-  function applyHistorySnapshot(snapshot){historyApplying=true;const data=JSON.parse(snapshot);state.schemes=data.schemes;state.currentSchemeId=data.currentSchemeId;state.navPath=data.navPath||[];state.selectedIds={block:null,connection:null};state.multiSelectedIds=[];state.connectStart=null;lastHistorySnapshot=historySnapshot();historyApplying=false;render();fitToContent();persistWorkspaceNow();updateHistoryButtons();}
-  function undoWorkspace(){if(!undoStack.length)return;redoStack.push(historySnapshot());applyHistorySnapshot(undoStack.pop());}
-  function redoWorkspace(){if(!redoStack.length)return;undoStack.push(historySnapshot());applyHistorySnapshot(redoStack.pop());}
-  function restoreWorkspace(){
-    try{
-      const raw=localStorage.getItem(WORKSPACE_STORAGE_KEY);
-      if(!raw)return;
-      const saved=JSON.parse(raw);
-      if(!saved||saved.version!==1||!Array.isArray(saved.schemes)||!saved.schemes.length)return;
-      const valid=saved.schemes.filter(s=>s&&typeof s.id==="string"&&Array.isArray(s.blocks)&&Array.isArray(s.connections));
-      if(!valid.length)return;
-      state.schemes=valid;
-      state.currentSchemeId=valid.some(s=>s.id===saved.currentSchemeId)?saved.currentSchemeId:valid[0].id;
-      state.navPath=Array.isArray(saved.navPath)?saved.navPath.filter(x=>typeof x==="string"):[];
-      state.pan=saved.pan&&Number.isFinite(saved.pan.x)&&Number.isFinite(saved.pan.y)?saved.pan:{x:0,y:0};
-      state.scale=Number.isFinite(saved.scale)?clamp(saved.scale,MIN_SCALE,MAX_SCALE):1;
-      // Не оставляем путь к вложенному уровню, которого больше нет.
-      let scheme=state.schemes.find(x=>x.id===state.currentSchemeId);
-      const safePath=[];
-      for(const id of state.navPath){
-        const parent=scheme&&scheme.blocks.find(b=>b.id===id);
-        if(!parent||!parent.childSchema)break;
-        safePath.push(id);scheme=parent.childSchema;
-      }
-      state.navPath=safePath;
-    }catch(error){console.warn("Не удалось восстановить рабочее пространство Ploskost",error);}
-  }
-  function persistWorkspaceNow(){
-    try{
-      const payload={version:1,schemes:state.schemes,currentSchemeId:state.currentSchemeId,navPath:state.navPath,pan:state.pan,scale:state.scale};
-      localStorage.setItem(WORKSPACE_STORAGE_KEY,JSON.stringify(payload));
-    }catch(error){console.warn("Не удалось сохранить рабочее пространство Ploskost",error);}
-  }
-  function scheduleWorkspaceSave(){
-    if(workspaceSaveTimer!==null)clearTimeout(workspaceSaveTimer);
-    workspaceSaveTimer=setTimeout(()=>{workspaceSaveTimer=null;trackWorkspaceHistory();persistWorkspaceNow();},180);
-  }
-  restoreWorkspace();lastHistorySnapshot=historySnapshot();updateHistoryButtons();
+  const workspaceHistory = createWorkspaceHistory({
+    state,
+    storage: localStorage,
+    clamp,
+    render,
+    fitToContent,
+    onButtonsChange(canUndo, canRedo) {
+      const undoButton = document.getElementById("btnUndo");
+      const redoButton = document.getElementById("btnRedo");
+      if (undoButton) undoButton.disabled = !canUndo;
+      if (redoButton) redoButton.disabled = !canRedo;
+    }
+  });
+  workspaceHistory.restore();
+  workspaceHistory.initialize();
 
   function rootScheme(){ return getRootScheme(state); }
   function currentScheme(){ return getCurrentScheme(state); }
@@ -167,7 +136,7 @@ import { createImportParsers } from "./features/import/import-parsers.mjs";
         if(el){block.w=el.offsetWidth;block.h=el.offsetHeight;}
       });
       renderConnections();
-      scheduleWorkspaceSave();
+      workspaceHistory.scheduleSave();
     });
   }
   if(blockMaxWidthInput){
@@ -270,10 +239,10 @@ import { createImportParsers } from "./features/import/import-parsers.mjs";
         b.w = live.offsetWidth;
         b.h = live.offsetHeight;
         renderConnections();
-        scheduleWorkspaceSave();
+        workspaceHistory.scheduleSave();
       });
     } else {
-      scheduleWorkspaceSave();
+      workspaceHistory.scheduleSave();
     }
   }
 
@@ -400,7 +369,7 @@ import { createImportParsers } from "./features/import/import-parsers.mjs";
       });
       renderConnections();positionStylePanel();
     }
-    function up(ev){if(ev&&ev.pointerId!==pointerId)return;cleanup();if(moved)scheduleWorkspaceSave();}
+    function up(ev){if(ev&&ev.pointerId!==pointerId)return;cleanup();if(moved)workspaceHistory.scheduleSave();}
     window.addEventListener("pointermove",move);
     window.addEventListener("pointerup",up);
     window.addEventListener("pointercancel",up);
@@ -780,7 +749,7 @@ import { createImportParsers } from "./features/import/import-parsers.mjs";
     updateEmptyHint();
     updateReadout();
     syncStylePanel();
-    scheduleWorkspaceSave();
+    workspaceHistory.scheduleSave();
   }
 
   // ---------- tools ----------
@@ -1305,7 +1274,7 @@ import { createImportParsers } from "./features/import/import-parsers.mjs";
       try{session.normalized.forEach(scheme=>appendImportedScheme(session.target,scheme));}
       catch(error){message.textContent=error.message;return;}
       cleanup();state.selectedIds={block:null,connection:null};state.multiSelectedIds=[];state.connectStart=null;
-      render();commitWorkspaceHistory(before);persistWorkspaceNow();
+      render();workspaceHistory.commit(before);workspaceHistory.persistNow();
       if(session.remapped.length)console.info("Ploskost: заменены конфликтующие ID",session.remapped);
     });
     viewport.addEventListener("pointermove",onMove,true);viewport.addEventListener("pointerdown",onDown,true);
@@ -1335,7 +1304,7 @@ import { createImportParsers } from "./features/import/import-parsers.mjs";
           return;
         }
         const prepared=remapAppendConflictingIds(imported);
-        const historyBefore=historySnapshot();
+        const historyBefore=workspaceHistory.snapshot();
         closeTextImporter();
         startJSONPlacement(target,prepared.schemes,prepared.remapped,historyBefore);
         return;
@@ -1596,7 +1565,7 @@ import { createImportParsers } from "./features/import/import-parsers.mjs";
     const startX=e.clientX,startY=e.clientY,vr=viewport.getBoundingClientRect(),box=document.createElement("div");
     box.className="workspace__selection-marquee";viewport.appendChild(box);let lastX=startX,lastY=startY,moved=false;
     function move(ev){lastX=ev.clientX;lastY=ev.clientY;if(Math.abs(lastX-startX)+Math.abs(lastY-startY)>4)moved=true;if(!moved)return;box.style.left=(Math.min(startX,lastX)-vr.left)+"px";box.style.top=(Math.min(startY,lastY)-vr.top)+"px";box.style.width=Math.abs(lastX-startX)+"px";box.style.height=Math.abs(lastY-startY)+"px";}
-    function finish(){window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",finish);window.removeEventListener("pointercancel",finish);if(moved){const l=Math.min(startX,lastX),r=Math.max(startX,lastX),t=Math.min(startY,lastY),bt=Math.max(startY,lastY);const hits=[...blocksLayer.querySelectorAll(".block-card")].filter(el=>{const q=el.getBoundingClientRect();return q.right>=l&&q.left<=r&&q.bottom>=t&&q.top<=bt;}).map(el=>el.id.slice(6));setSelectedBlocks([...new Set([...initial,...hits])]);}else if(!additive){setSelectedBlock(null);setSelectedConnection(null);}box.remove();scheduleWorkspaceSave();}
+    function finish(){window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",finish);window.removeEventListener("pointercancel",finish);if(moved){const l=Math.min(startX,lastX),r=Math.max(startX,lastX),t=Math.min(startY,lastY),bt=Math.max(startY,lastY);const hits=[...blocksLayer.querySelectorAll(".block-card")].filter(el=>{const q=el.getBoundingClientRect();return q.right>=l&&q.left<=r&&q.bottom>=t&&q.top<=bt;}).map(el=>el.id.slice(6));setSelectedBlocks([...new Set([...initial,...hits])]);}else if(!additive){setSelectedBlock(null);setSelectedConnection(null);}box.remove();workspaceHistory.scheduleSave();}
     window.addEventListener("pointermove",move);window.addEventListener("pointerup",finish);window.addEventListener("pointercancel",finish);
   }
   function moveSelectionToNewSchema(){
@@ -1608,7 +1577,7 @@ import { createImportParsers } from "./features/import/import-parsers.mjs";
     const color=chosen[0].color||PALETTE[0],container={id:uid(),x:minX-55,y:minY-75,w:Math.max(260,maxX-minX+110),h:Math.max(150,maxY-minY+100),text:name.trim(),color,style:Object.assign({},DEFAULT_BLOCK_STYLE,{background:color}),childSchema:child};
     scheme.connections=scheme.connections.filter(c=>{const from=moved.has(c.fromId),to=moved.has(c.toId);if(from&&to)return false;if(from)c.fromId=container.id;if(to)c.toId=container.id;return true;});
     scheme.blocks=scheme.blocks.filter(b=>!moved.has(b.id));scheme.blocks.push(container);
-    state.selectedIds={block:container.id,connection:null};state.multiSelectedIds=[container.id];state.connectStart=null;render();scheduleWorkspaceSave();
+    state.selectedIds={block:container.id,connection:null};state.multiSelectedIds=[container.id];state.connectStart=null;render();workspaceHistory.scheduleSave();
   }
   document.getElementById("btnMoveSelectionToNewSchema").addEventListener("click",moveSelectionToNewSchema);
   viewport.addEventListener("pointerdown", e=>{
@@ -1633,7 +1602,7 @@ import { createImportParsers } from "./features/import/import-parsers.mjs";
   "input,change,click,pointerup,keyup".split(",").forEach(type=>document.addEventListener(type, scheduleWorkspaceSave, true));
   // Сначала синхронно фиксируем рабочее пространство перед переходом к настройкам.
   document.getElementById("btnAppearanceSettings").addEventListener("click", persistWorkspaceNow);
-  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden") persistWorkspaceNow(); });
+  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden") workspaceHistory.persistNow(); });
   window.addEventListener("pagehide", persistWorkspaceNow);
   window.addEventListener("beforeunload", persistWorkspaceNow);
 
@@ -1753,8 +1722,8 @@ import { createImportParsers } from "./features/import/import-parsers.mjs";
       if (e.key==="Escape") active.blur();
       return;
     }
-    if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="z"){e.preventDefault();if(e.shiftKey)redoWorkspace();else undoWorkspace();return;}
-    if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="y"){e.preventDefault();redoWorkspace();return;}
+    if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="z"){e.preventDefault();if(e.shiftKey)workspaceHistory.redo();else workspaceHistory.undo();return;}
+    if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="y"){e.preventDefault();workspaceHistory.redo();return;}
     if (e.key==="Delete" || e.key==="Backspace"){ e.preventDefault(); deleteSelected(); return; }
     if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="d"){ e.preventDefault(); duplicateSelected(); return; }
     if (e.key==="Escape"){ state.connectStart=null; updateConnectHighlight(); setSelectedBlock(null); setSelectedConnection(null); return; }
