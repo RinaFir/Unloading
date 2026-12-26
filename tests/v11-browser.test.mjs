@@ -141,6 +141,8 @@ test("v11: создание, связи, история, удаление и в�
   page.on("pageerror", (error) => pageErrors.push(error.stack || error.message));
   page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
   page.on("requestfailed", request => pageErrors.push("request failed: " + request.url() + " — " + request.failure()?.errorText));
+  page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
+  page.on("requestfailed", request => pageErrors.push("request failed: " + request.url() + " — " + request.failure()?.errorText));
 
   await page.goto(origin + ENTRY);
   await page.evaluate(() => localStorage.clear());
@@ -213,7 +215,7 @@ test("v11: создание, связи, история, удаление и в�
     return saved?.schemes?.some((scheme) => scheme.blocks.length === 2 && scheme.connections.length === 1);
   });
   await page.reload();
-  await page.waitForFunction(() => !!window.ploskostEditor);
+  await waitForEditor(page, pageErrors);
   await assertIntegrity(page, "восстановление после перезагрузки");
   model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
   assert.equal(model.blocks.length, 2, "После перезагрузки потерялись блоки");
@@ -228,11 +230,13 @@ test("v11: JSON-вставка сохраняет свободные ID, пер�
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.stack || error.message));
+  page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
+  page.on("requestfailed", request => pageErrors.push("request failed: " + request.url() + " — " + request.failure()?.errorText));
 
   await page.goto(origin + ENTRY);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.waitForFunction(() => !!window.ploskostEditor);
+  await waitForEditor(page, pageErrors);
   const viewport = page.locator("#viewport");
   const bounds = await viewport.boundingBox();
   await page.locator('[data-tool="add"]').click();
@@ -365,7 +369,7 @@ test("v11: JSON-вставка сохраняет свободные ID, пер�
       && scheme.connections.some((connection) => connection.id === "fragment-connection-1"));
   });
   await page.reload();
-  await page.waitForFunction(() => !!window.ploskostEditor);
+  await waitForEditor(page, pageErrors);
   model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
   assert.ok(model.blocks.some((block) => block.id === "fragment-block-1"), "После перезагрузки потерялся ID добавленного блока");
   assert.ok(model.connections.some((connection) => connection.id === "fragment-connection-1"), "После перезагрузки потерялся ID добавленной связи");
@@ -381,10 +385,12 @@ test("v11: предпросмотр позволяет выбрать место
   page.on("pageerror", error => pageErrors.push(error.stack || error.message));
   page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
   page.on("requestfailed", request => pageErrors.push("request failed: " + request.url() + " — " + request.failure()?.errorText));
+  page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
+  page.on("requestfailed", request => pageErrors.push("request failed: " + request.url() + " — " + request.failure()?.errorText));
   await page.goto(origin + ENTRY);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.waitForFunction(() => !!window.ploskostEditor);
+  await waitForEditor(page, pageErrors);
   const viewport = page.locator("#viewport");
   const bounds = await viewport.boundingBox();
   await page.locator('[data-tool="add"]').click();
@@ -466,6 +472,8 @@ test("v11: страница оформления загружается без J
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.stack || error.message));
+  page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
+  page.on("requestfailed", request => pageErrors.push("request failed: " + request.url() + " — " + request.failure()?.errorText));
   await page.goto(origin + "/appearance.html");
   await page.waitForLoadState("domcontentloaded");
   assert.equal(await page.locator("body").count(), 1);
