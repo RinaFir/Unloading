@@ -22,6 +22,7 @@ import { createSchemeMerger } from "./model/scheme-merge.mjs";
 import { createImportParsers } from "./features/import/import-parsers.mjs";
 import { createWorkspaceHistory } from "./features/workspace/workspace-history.mjs";
 import { createViewportController } from "./features/canvas/viewport-controller.mjs";
+import { createSelectionController } from "./features/selection/selection-controller.mjs";
 
 (function(){
   "use strict";
@@ -96,6 +97,21 @@ import { createViewportController } from "./features/canvas/viewport-controller.
   const colorLabel = document.getElementById("colorLabel");
   const connActionBar = document.getElementById("connActionBar");
   const stylePanel = document.getElementById("stylePanel");
+  const selectionController = createSelectionController({
+    state,
+    getCurrentScheme: currentScheme,
+    documentRef: document,
+    stylePanel,
+    renderConnections,
+    syncStylePanel
+  });
+  const {
+    setSelectedBlocks,
+    setSelectedBlock,
+    toggleSelectedBlock,
+    setSelectedConnection,
+    updateConnectHighlight
+  } = selectionController;
   const styleHint = document.getElementById("styleHint");
   const styleInputs = {
     fontFamily: document.getElementById("fontFamily"), fontSize: document.getElementById("fontSize"),
@@ -294,27 +310,7 @@ import { createViewportController } from "./features/canvas/viewport-controller.
     window.addEventListener("pointercancel",up);
   }
 
-  // ---------- selection helpers (lightweight, no full rerender) ----------
-  function setSelectedBlocks(ids){
-    const unique=[...new Set((ids||[]).filter(id=>currentScheme().blocks.some(block=>block.id===id)))];
-    const previous=state.selectedIds.block;state.multiSelectedIds=unique;state.selectedIds.block=unique[0]||null;
-    if(previous!==state.selectedIds.block){state.stylePanelManual=false;stylePanel.classList.remove("block-style-panel--manual-position");}
-    document.querySelectorAll(".block-card--selected").forEach(el=>el.classList.remove("block-card--selected"));
-    unique.forEach(id=>{const el=document.getElementById("block-"+id);if(el)el.classList.add("block-card--selected");});renderConnections();syncStylePanel();
-  }
-  function setSelectedBlock(id){setSelectedBlocks(id?[id]:[]);}
-  function toggleSelectedBlock(id){const next=new Set(state.multiSelectedIds||[]);if(next.has(id))next.delete(id);else next.add(id);setSelectedBlocks([...next]);}
-  function setSelectedConnection(id){
-    state.selectedIds.connection = id;
-    if (id) setSelectedBlock(null);
-    renderConnections();
-    syncStylePanel();
-  }
-  function updateConnectHighlight(){
-    document.querySelectorAll(".block-card--pending").forEach(el => el.classList.remove("block-card--pending"));
-    if (state.connectStart){ const el = document.getElementById("block-"+(typeof state.connectStart==="string" ? state.connectStart : state.connectStart.blockId)); if (el) el.classList.add("block-card--pending"); }
-  }
-
+  // ---------- selection controller ----------
   // ---------- block drag / resize ----------
   function startBlockDrag(e, block){
     if(e.button!==undefined&&e.button!==0)return;
