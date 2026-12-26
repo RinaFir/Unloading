@@ -21,6 +21,7 @@ import { buildStructuredDiff } from "./features/text-sync/scheme-diff.mjs";
 import { createSchemeMerger } from "./model/scheme-merge.mjs";
 import { createImportParsers } from "./features/import/import-parsers.mjs";
 import { createWorkspaceHistory } from "./features/workspace/workspace-history.mjs";
+import { createViewportController } from "./features/canvas/viewport-controller.mjs";
 
 (function(){
   "use strict";
@@ -121,6 +122,25 @@ import { createWorkspaceHistory } from "./features/workspace/workspace-history.m
     padding: document.getElementById("blockPadding")
   };
   const blockMaxWidthInput = document.getElementById("blockMaxWidth");
+  const viewportController = createViewportController({
+    state,
+    viewport,
+    world,
+    dotgrid,
+    readout,
+    zoomPct,
+    clamp,
+    getCurrentScheme: currentScheme,
+    positionStylePanel
+  });
+  const {
+    screenToWorld,
+    applyTransform,
+    updateReadout,
+    zoomAt,
+    zoomReset,
+    fitToContent
+  } = viewportController;
   const blockWidthValue = document.getElementById("blockWidthValue");
   function applyGlobalBlockWidth(value){
     globalBlockMaxWidth = clamp(Math.round(Number(value)||320),140,640);
@@ -246,51 +266,7 @@ import { createWorkspaceHistory } from "./features/workspace/workspace-history.m
     }
   }
 
-  // ---------- geometry helpers ----------
-  function screenToWorld(clientX, clientY){
-    const r = viewport.getBoundingClientRect();
-    const x = clientX - r.left, y = clientY - r.top;
-    return { x: (x - state.pan.x) / state.scale, y: (y - state.pan.y) / state.scale };
-  }
-  
-  // ---------- transform / zoom / pan ----------
-  function applyTransform(){
-    world.style.transform = "translate(" + state.pan.x + "px," + state.pan.y + "px) scale(" + state.scale + ")";
-    dotgrid.style.backgroundPosition = state.pan.x + "px " + state.pan.y + "px";
-    dotgrid.style.backgroundSize = (20 * state.scale) + "px " + (20 * state.scale) + "px";
-    zoomPct.textContent = Math.round(state.scale * 100) + "%";
-  }
-  function updateReadout(){
-    const wc = screenToWorld(viewport.clientWidth / 2 + viewport.getBoundingClientRect().left, viewport.clientHeight / 2 + viewport.getBoundingClientRect().top);
-    readout.textContent = "x:" + Math.round(wc.x) + " y:" + Math.round(wc.y) + "  " + Math.round(state.scale * 100) + "%";
-  }
-  function zoomAt(clientX, clientY, factor){
-    const r = viewport.getBoundingClientRect();
-    const mx = clientX - r.left, my = clientY - r.top;
-    const worldX = (mx - state.pan.x) / state.scale, worldY = (my - state.pan.y) / state.scale;
-    const newScale = clamp(state.scale * factor, MIN_SCALE, MAX_SCALE);
-    state.pan.x = mx - worldX * newScale;
-    state.pan.y = my - worldY * newScale;
-    state.scale = newScale;
-    applyTransform(); updateReadout(); positionStylePanel();
-  }
-  function zoomReset(){ state.scale = 1; state.pan = { x: viewport.clientWidth/2 - 200, y: viewport.clientHeight/2 - 150 }; applyTransform(); updateReadout(); }
-  function fitToContent(){
-    const blocks = currentScheme().blocks;
-    if (!blocks.length){ zoomReset(); return; }
-    let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
-    blocks.forEach(b=>{ minX=Math.min(minX,b.x); minY=Math.min(minY,b.y); maxX=Math.max(maxX,b.x+b.w); maxY=Math.max(maxY,b.y+b.h); });
-    const pad = 90;
-    const w = (maxX-minX)+pad*2, h=(maxY-minY)+pad*2;
-    const vw = viewport.clientWidth, vh = viewport.clientHeight;
-    let scale = Math.min(vw/w, vh/h);
-    scale = clamp(scale, MIN_SCALE, 2);
-    state.scale = scale;
-    state.pan.x = vw/2 - ((minX+maxX)/2)*scale;
-    state.pan.y = vh/2 - ((minY+maxY)/2)*scale;
-    applyTransform(); updateReadout(); positionStylePanel();
-  }
-
+  // ---------- geometry / viewport controller ----------
   function startPan(e){
     if(e.button!==undefined&&e.button!==0&&e.button!==1)return;
     e.preventDefault();
