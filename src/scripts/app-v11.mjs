@@ -75,21 +75,6 @@ import { createViewportController } from "./features/canvas/viewport-controller.
   };
   state.currentSchemeId = state.schemes[0].id;
 
-  const workspaceHistory = createWorkspaceHistory({
-    state,
-    storage: localStorage,
-    clamp,
-    render,
-    fitToContent,
-    onButtonsChange(canUndo, canRedo) {
-      const undoButton = document.getElementById("btnUndo");
-      const redoButton = document.getElementById("btnRedo");
-      if (undoButton) undoButton.disabled = !canUndo;
-      if (redoButton) redoButton.disabled = !canRedo;
-    }
-  });
-  workspaceHistory.restore();
-  workspaceHistory.initialize();
 
   function rootScheme(){ return getRootScheme(state); }
   function currentScheme(){ return getCurrentScheme(state); }
@@ -140,6 +125,22 @@ import { createViewportController } from "./features/canvas/viewport-controller.
     zoomReset,
     fitToContent
   } = viewportController;
+
+  const workspaceHistory = createWorkspaceHistory({
+    state,
+    storage: localStorage,
+    clamp,
+    render,
+    fitToContent,
+    onButtonsChange(canUndo, canRedo) {
+      const undoButton = document.getElementById("btnUndo");
+      const redoButton = document.getElementById("btnRedo");
+      if (undoButton) undoButton.disabled = !canUndo;
+      if (redoButton) redoButton.disabled = !canRedo;
+    }
+  });
+  workspaceHistory.restore();
+  workspaceHistory.initialize();
   const blockWidthValue = document.getElementById("blockWidthValue");
   function applyGlobalBlockWidth(value){
     globalBlockMaxWidth = clamp(Math.round(Number(value)||320),140,640);
