@@ -1575,16 +1575,16 @@ import { createViewportController } from "./features/canvas/viewport-controller.
   window.addEventListener("resize", positionStylePanel);
   // Сохраняем изменения, которые не вызывают полный render (редактирование текста,
   // перемещение/рисование на холсте), и синхронно фиксируем состояние при уходе со страницы.
-  "input,change,click,pointerup,keyup".split(",").forEach(type=>document.addEventListener(type, scheduleWorkspaceSave, true));
+  "input,change,click,pointerup,keyup".split(",").forEach(type=>document.addEventListener(type, workspaceHistory.scheduleSave, true));
   // Сначала синхронно фиксируем рабочее пространство перед переходом к настройкам.
-  document.getElementById("btnAppearanceSettings").addEventListener("click", persistWorkspaceNow);
+  document.getElementById("btnAppearanceSettings").addEventListener("click", workspaceHistory.persistNow);
   document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden") workspaceHistory.persistNow(); });
-  window.addEventListener("pagehide", persistWorkspaceNow);
-  window.addEventListener("beforeunload", persistWorkspaceNow);
+  window.addEventListener("pagehide", workspaceHistory.persistNow);
+  window.addEventListener("beforeunload", workspaceHistory.persistNow);
 
   // ---------- toolbar wiring ----------
-  document.getElementById("btnUndo").addEventListener("click",undoWorkspace);
-  document.getElementById("btnRedo").addEventListener("click",redoWorkspace);
+  document.getElementById("btnUndo").addEventListener("click",workspaceHistory.undo);
+  document.getElementById("btnRedo").addEventListener("click",workspaceHistory.redo);
   document.querySelectorAll(".toolbar__button[data-tool]").forEach(btn=>{
     btn.addEventListener("click", ()=> setTool(btn.dataset.tool));
   });
