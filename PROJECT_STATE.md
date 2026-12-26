@@ -24,7 +24,7 @@
 
 ### 2.1 Точка входа и интерфейс
 
-На ветке `refactor/bem-architecture` основной JS v11 вынесен в `src/scripts/app-v11.mjs` и подключается как ES module. Из основного IIFE выделены чистые утилиты, модельные операции, импортные парсеры, история рабочего пространства и viewport-контроллер. Большая часть команд, рендеринга, выделения, жестов, импортного UI и экспорта всё ещё остаётся в IIFE. `main` не изменялась.
+На ветке `refactor/bem-architecture` основной JS v11 вынесен в `src/scripts/app-v11.mjs` и подключается как ES module. Из основного IIFE выделены чистые утилиты, модельные операции, импортные парсеры, история рабочего пространства, viewport/pan и контроллер выделения. Команды блоков/связей, drag/resize/marquee, рендеринг, импортный UI и экспорт всё ещё остаются в IIFE. `main` не изменялась.
 
 `ploskost_dorabotka_interactions_v11.html` — самостоятельная HTML-страница. В ней находятся:
 - HTML-разметка редактора;
@@ -299,10 +299,10 @@
 
 ### Что ещё не завершено
 
-- `app-v11.mjs` всё ещё содержит основной IIFE объёмом около 111 тыс. символов. В нём остаются блоки, связи, выделение, pointer-жесты, импортный UI/размещение, экспорт и DOM-инициализация.
+- `app-v11.mjs` всё ещё содержит основной IIFE объёмом около 111 тыс. символов. В нём остаются команды и рендер блоков/связей, drag/resize/marquee, импортный UI/размещение, экспорт и DOM-инициализация.
 - `features/workspace/workspace-history.mjs`, `features/canvas/viewport-controller.mjs`, `features/canvas/pan-controller.mjs` и `features/selection/selection-controller.mjs` подключены из `app-v11.mjs`.
 - `src/styles/features/overlays.css` пока объединяет несколько панелей и диалогов.
-- Команды блоков/связей, selection controller, pointer interactions, рендеринг, import UI/preview и export pipeline ещё не выделены.
+- Команды и представления блоков/связей, drag/resize/marquee interactions, import UI/preview и export pipeline ещё не выделены.
 - Сборка deploy-страницы из `src/` ещё не создана; HTML v11 остаётся точкой входа и deploy-артефактом.
 - Следующие переносы должны выполняться по одному логическому модулю с явными зависимостями и тестами; механическое разрезание IIFE не допускается.
 
