@@ -465,6 +465,93 @@ test("v11: предпросмотр позволяет выбрать место
   await context.close();
 });
 
+
+test("v11: drag перемещает одиночный блок и группу, сохраняя координаты", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
+  page.on("requestfailed", request => pageErrors.push("request failed: " + request.url() + " — " + request.failure()?.errorText));
+
+  await page.goto(origin + ENTRY);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await waitForEditor(page, pageErrors);
+  const viewport = page.locator("#viewport");
+  const bounds = await viewport.boundingBox();
+
+  async function createBlock(x, y, text) {
+    await page.locator('[data-tool="add"]').click();
+    await page.mouse.click(bounds.x + x, bounds.y + y);
+    const block = page.locator("#blocksLayer > .block-card").last();
+    await block.locator(".block-card__text").fill(text);
+    await page.waitForTimeout(220);
+  }
+
+  await createBlock(360, 260, "Drag A");
+  await createBlock(700, 260, "Drag B");
+  let model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
+  const [a, b] = model.blocks;
+  const initialA = { x: a.x, y: a.y };
+  const initialB = { x: b.x, y: b.y };
+
+  async function dragHandle(id, dx, dy) {
+    const handle = page.locator("#block-" + id + " .block-card__handle");
+    const box = await handle.boundingBox();
+    assert.ok(box, "Не найдена ручка перемещения блока " + id);
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 4 });
+    await page.mouse.up();
+  }
+
+  await dragHandle(a.id, 36, 24);
+  await page.waitForFunction(({ id, x, y }) => {
+    const block = window.ploskostEditor.getCurrentScheme().blocks.find(item => item.id === id);
+    return block && Math.abs(block.x - x) < 0.1 && Math.abs(block.y - y) < 0.1;
+  }, { id: a.id, x: initialA.x + 36, y: initialA.y + 24 });
+  await assertIntegrity(page, "перемещение одного блока");
+
+  await page.locator("#block-" + b.id).click({ modifiers: ["Control"], position: { x: 30, y: 30 } });
+  await dragHandle(a.id, 20, 16);
+  await page.waitForFunction(({ aId, bId, ax, ay, bx, by }) => {
+    const blocks = window.ploskostEditor.getCurrentScheme().blocks;
+    const a = blocks.find(item => item.id === aId);
+    const b = blocks.find(item => item.id === bId);
+    return a && b && Math.abs(a.x - ax) < 0.1 && Math.abs(a.y - ay) < 0.1
+      && Math.abs(b.x - bx) < 0.1 && Math.abs(b.y - by) < 0.1;
+  }, {
+    aId: a.id, bId: b.id,
+    ax: initialA.x + 56, ay: initialA.y + 40,
+    bx: initialB.x + 20, by: initialB.y + 16
+  });
+  await assertIntegrity(page, "групповое перемещение блоков");
+
+  await page.waitForFunction(({ aId, bId }) => {
+    const saved = JSON.parse(localStorage.getItem("ploskost.workspace.v1") || "null");
+    const scheme = saved?.schemes?.find(item => item.blocks.some(block => block.id === aId));
+    return scheme?.blocks.some(block => block.id === bId)
+      && scheme.blocks.find(block => block.id === aId)?.x > 0;
+  }, { aId: a.id, bId: b.id });
+  await page.reload();
+  await waitForEditor(page, pageErrors);
+  model = await page.evaluate(() => window.ploskostEditor.getCurrentScheme());
+  const restoredA = model.blocks.find(block => block.id === a.id);
+  const restoredB = model.blocks.find(block => block.id === b.id);
+  assert.deepEqual({ x: restoredA.x, y: restoredA.y }, {
+    x: initialA.x + 56, y: initialA.y + 40
+  }, "После перезагрузки потерялись координаты перемещённого блока");
+  assert.deepEqual({ x: restoredB.x, y: restoredB.y }, {
+    x: initialB.x + 20, y: initialB.y + 16
+  }, "После перезагрузки потерялись координаты второго блока группы");
+  await assertIntegrity(page, "восстановление после перемещения");
+  assert.deepEqual(pageErrors, [], "При перемещении возникли JavaScript-ошибки");
+  await context.close();
+});
+
 test("v11: страница оформления загружается без JavaScript-ошибок", async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
