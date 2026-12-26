@@ -32,6 +32,8 @@ python -m http.server 8000
 - `src/scripts/app-v11.mjs` — ES-module точка входа v11; основной IIFE ещё содержит большую часть UI и команд.
 - `src/scripts/features/workspace/workspace-history.mjs` — история, Undo/Redo и сохранение рабочего пространства.
 - `src/scripts/features/canvas/viewport-controller.mjs` — координаты холста, масштабирование и вписывание схемы.
+- `src/scripts/features/canvas/pan-controller.mjs` — pointer lifecycle и перемещение холста.
+- `src/scripts/features/selection/selection-controller.mjs` — одиночное/множественное выделение и подсветка начала связи.
 - `src/scripts/utils/` — общие текстовые и математические функции; геометрия связей находится в `src/scripts/model/connection-geometry.mjs`.
 - `src/scripts/model/` — legacy-модель схем, геометрия связей и слияние импортированных схем.
 - `src/scripts/features/text-sync/` — сериализация, разбор и сравнение текстового представления схемы.
