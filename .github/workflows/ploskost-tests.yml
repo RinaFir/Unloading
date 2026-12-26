@@ -49,6 +49,7 @@ jobs:
           node --check core/navigation.mjs
           node --check editor_v12.mjs
           node --check src/scripts/app-v11.mjs
+          node --check src/scripts/features/canvas/viewport-controller.mjs
           node --check src/scripts/features/workspace/workspace-history.mjs
           node --check src/scripts/utils/text.mjs
           node --check src/scripts/utils/math.mjs
@@ -67,7 +68,7 @@ jobs:
       - name: Установка AST-анализатора
         run: npm install --no-save --no-package-lock acorn acorn-walk eslint-scope
       - name: Модульные тесты
-        run: node --test core/*.test.mjs ./*.test.mjs src/scripts/utils/*.test.mjs src/scripts/model/*.test.mjs src/scripts/features/text-sync/*.test.mjs src/scripts/features/import/*.test.mjs src/scripts/features/workspace/*.test.mjs tests/link-graph.test.mjs tests/function-call-graph.test.mjs tests/dom-contract.test.mjs
+        run: node --test core/*.test.mjs ./*.test.mjs src/scripts/utils/*.test.mjs src/scripts/model/*.test.mjs src/scripts/features/text-sync/*.test.mjs src/scripts/features/import/*.test.mjs src/scripts/features/canvas/*.test.mjs src/scripts/features/workspace/*.test.mjs tests/link-graph.test.mjs tests/function-call-graph.test.mjs tests/dom-contract.test.mjs
       - name: Построение карты вызовов функций
         run: |
           node tools/analyze-function-calls.mjs --write
