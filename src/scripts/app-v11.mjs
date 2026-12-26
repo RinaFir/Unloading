@@ -38,7 +38,6 @@ import { createViewportController } from "./features/canvas/viewport-controller.
     fontSize: 18, fontWeight: 500, textAlign: "left", verticalAlign: "center",
     lineHeight: 1.4, borderColor: "#2C3036", borderWidth: 1, padding: 12
   };
-  const MIN_SCALE = 0.05, MAX_SCALE = 3;
   const BLOCK_WIDTH_STORAGE_KEY = "ploskost.block-width.v1";
   let globalBlockMaxWidth = 320;
   try {
