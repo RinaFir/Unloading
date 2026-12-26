@@ -448,6 +448,6 @@ ID — это технические точки подключения JS, а н
 - [x] Selection controller: `features/selection/selection-controller.mjs`.
 - [x] Pan controller: `features/canvas/pan-controller.mjs`.
 - [x] Unit-тесты обоих контроллеров включены в workflow; modules включены в статический graph allowlist.
-- [x] GitHub Actions run `51941804888`: Node и browser jobs — success.
+- [x] GitHub Actions run `51942080618`: Node и browser jobs — success на HEAD `d6c42eac620a7b89a3c56a4a8ffec7da4cc641dd`.
 
 Следующий логический этап: раздельные контроллеры drag/resize блоков и marquee selection, затем команды/представления блоков и связей. Не объединять эти области в один общий canvas-файл без самостоятельных контрактов.
