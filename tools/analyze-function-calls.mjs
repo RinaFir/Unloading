@@ -22,6 +22,7 @@ const ACTIVE_SOURCES = new Set([
   "src/scripts/features/text-sync/structured-text-parser.mjs",
   "src/scripts/features/text-sync/scheme-diff.mjs",
   "src/scripts/features/import/import-parsers.mjs",
+  "src/scripts/features/workspace/workspace-history.mjs",
   "core/model.mjs", "core/text-sync.mjs"
 ]);
 const EXTENSIONS = new Set([".js", ".mjs", ".html"]);
