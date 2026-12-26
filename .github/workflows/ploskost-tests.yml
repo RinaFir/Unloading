@@ -50,6 +50,7 @@ jobs:
           node --check editor_v12.mjs
           node --check src/scripts/app-v11.mjs
           node --check src/scripts/features/canvas/viewport-controller.mjs
+          node --check src/scripts/features/canvas/pan-controller.mjs
           node --check src/scripts/features/workspace/workspace-history.mjs
           node --check src/scripts/features/selection/selection-controller.mjs
           node --check src/scripts/utils/text.mjs
