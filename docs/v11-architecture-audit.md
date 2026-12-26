@@ -134,6 +134,8 @@
 |---|---|---|
 | `features/workspace/workspace-history.mjs` | Снимки схемы/навигации, commit истории, Undo/Redo, restore/persist, отложенное сохранение | `createWorkspaceHistory({state, storage, clamp, render, fitToContent, onButtonsChange, ...})`; unit-тесты истории и восстановления |
 | `features/canvas/viewport-controller.mjs` | screen-to-world, CSS transform/grid, readout, zoom around cursor, reset и fit-to-content | `createViewportController({state, viewport, world, dotgrid, readout, zoomPct, clamp, getCurrentScheme, positionStylePanel})`; unit-тесты координат и масштаба |
+| `features/canvas/pan-controller.mjs` | Pan-жест, pointer capture, move/up/cancel lifecycle, cleanup и cursor reset | `createPanController({state, viewport, windowRef, applyTransform, updateReadout, positionStylePanel, updateCursor})`; unit-тесты pointer lifecycle |
+| `features/selection/selection-controller.mjs` | Выбор блоков/связей, множественный выбор и highlight старта связи | `createSelectionController({state, getCurrentScheme, documentRef, stylePanel, renderConnections, syncStylePanel})`; unit-тесты selection/DOM contract |
 | `model/legacy-scheme.mjs` | Фабрика legacy-схемы, доступ к текущей/корневой схеме, нормализация стиля, рекурсивная синхронизация цветов | Явные аргументы; unit-тесты |
 | `model/connection-geometry.mjs` | Геометрия концов и контрольных точек кривой связи | Чистые функции; unit-тесты |
 | `model/scheme-merge.mjs` | Слияние импортируемой структуры с сохранением существующей геометрии и стилей | Фабрика с параметрами стиля/палитры; unit-тесты |
@@ -143,8 +145,8 @@
 
 ### Что остаётся в основном IIFE
 
-- Команды и рендер блоков/связей, выделение и подсветка связей.
-- Drag/resize/marquee, pointer lifecycle, `startPan` и управление инструментами.
+- Команды и рендер блоков/связей.
+- Drag/resize/marquee и обработчики, инициирующие эти жесты; pan lifecycle и selection state уже вынесены.
 - Навигация по схемам и DOM-рендер вкладок/breadcrumb.
 - UI импорта, конфликт ID, предпросмотр/размещение JSON-фрагмента и подтверждение/отмена.
 - HTML/JSON/PNG export, общая инициализация DOM и обработчики интерфейса.
@@ -156,3 +158,11 @@
 - `startPan` оставлен рядом с pointer event lifecycle, поскольку управляет глобальными listeners, pointer capture и cursor state.
 - Модульные тесты подтверждают отдельные контракты, но не заменяют браузерный прогон полного редактора.
 - Результат CI для commits с новыми `workspace` и `canvas` модулями фиксировать только после завершения обоих jobs на одном и том же HEAD.
+
+
+**Дополнение 2026-12-26 — selection и pan**
+
+- Selection controller вынесен в `features/selection/selection-controller.mjs`; его DOM/state/render зависимости передаются явно.
+- Pan gesture вынесен в `features/canvas/pan-controller.mjs`; pointer listeners и capture lifecycle теперь инкапсулированы в контроллере.
+- В обоих случаях основной IIFE только создаёт контроллеры и использует возвращённые методы.
+- CI run `51941804888` подтверждает Node tests и browser tests на HEAD `0ff2f62b02a54fe22c496a6867d00da3b71dce60`.
