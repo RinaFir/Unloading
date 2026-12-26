@@ -441,3 +441,13 @@ ID — это технические точки подключения JS, а н
 - [ ] Создать сборку deploy-HTML и проверить GitHub Pages без изменения `main`.
 
 Не считать текущий перенос завершённым: основная часть IIFE всё ещё находится в `app-v11.mjs`.
+
+
+### Дополнительно выделены 2026-12-26
+
+- [x] Selection controller: `features/selection/selection-controller.mjs`.
+- [x] Pan controller: `features/canvas/pan-controller.mjs`.
+- [x] Unit-тесты обоих контроллеров включены в workflow; modules включены в статический graph allowlist.
+- [x] GitHub Actions run `51941804888`: Node и browser jobs — success.
+
+Следующий логический этап: раздельные контроллеры drag/resize блоков и marquee selection, затем команды/представления блоков и связей. Не объединять эти области в один общий canvas-файл без самостоятельных контрактов.
