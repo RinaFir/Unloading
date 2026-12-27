@@ -587,3 +587,55 @@ test("v11: страница оформления загружается без J
   assert.deepEqual(pageErrors, [], "На странице оформления возникли необработанные JavaScript-ошибки");
   await context.close();
 });
+
+
+test("v11: resize изменяет размер блока и сохраняет его после перезагрузки", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
+  await page.goto(origin + ENTRY);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await waitForEditor(page, pageErrors);
+
+  const viewport = await page.locator("#viewport").boundingBox();
+  await page.locator('[data-tool="add"]').click();
+  await page.mouse.click(viewport.x + 420, viewport.y + 300);
+  const block = page.locator("#blocksLayer > .block-card").last();
+  await block.locator(".block-card__text").fill("Resize integration");
+  await page.waitForTimeout(220);
+
+  const modelBefore = await page.evaluate(() => window.ploskostEditor.getCurrentScheme().blocks[0]);
+  const handle = block.locator(".block-card__resize-handle");
+  assert.equal(await handle.count(), 1, "У выбранного блока отсутствует DOM-ручка resize");
+  const handleBox = await handle.boundingBox();
+  assert.ok(handleBox, "Ручка resize не видна");
+  const startX = handleBox.x + handleBox.width / 2;
+  const startY = handleBox.y + handleBox.height / 2;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX + 80, startY + 48, { steps: 4 });
+  await page.mouse.up();
+
+  await page.waitForFunction(({ id, w, h }) => {
+    const item = window.ploskostEditor.getCurrentScheme().blocks.find(block => block.id === id);
+    return item && item.isResized === true && item.w >= w + 70 && item.h >= h + 40;
+  }, { id: modelBefore.id, w: modelBefore.w, h: modelBefore.h });
+  await assertIntegrity(page, "изменение размера блока");
+
+  const resized = await page.evaluate(id => window.ploskostEditor.getCurrentScheme().blocks.find(block => block.id === id), modelBefore.id);
+  assert.ok(resized.w > modelBefore.w, "Ширина блока не увеличилась");
+  assert.ok(resized.h > modelBefore.h, "Высота блока не увеличилась");
+  await page.waitForTimeout(300);
+  await page.reload();
+  await waitForEditor(page, pageErrors);
+  const restored = await page.evaluate(id => window.ploskostEditor.getCurrentScheme().blocks.find(block => block.id === id), modelBefore.id);
+  assert.equal(restored.isResized, true, "Признак ручного размера не сохранился");
+  assert.ok(Math.abs(restored.w - resized.w) < 0.1, "Ширина блока не восстановилась");
+  assert.ok(Math.abs(restored.h - resized.h) < 0.1, "Высота блока не восстановилась");
+  await assertIntegrity(page, "восстановление размера блока");
+  assert.deepEqual(pageErrors, [], "В браузере появились ошибки: " + pageErrors.join("\\n"));
+  await context.close();
+});
