@@ -22,10 +22,14 @@
   }
   .block-card__text:empty::before{content:"Текст…";opacity:.4;}
   .block-card__resize-handle{
-    position:absolute;right:2px;bottom:2px;width:14px;height:14px;cursor:nwse-resize;display:none;
-    color:rgba(0,0,0,.4);font-size:12px;line-height:14px;text-align:right;
+    position:absolute;right:2px;bottom:2px;width:18px;height:18px;padding:0;
+    border:0;border-radius:3px;background:var(--panel);color:var(--text-dim);
+    cursor:nwse-resize;display:none;font-size:13px;line-height:18px;text-align:center;
+    touch-action:none;user-select:none;z-index:12;
   }
   .block-card--selected .block-card__resize-handle{display:block;}
+  .block-card--resized{box-sizing:border-box;}
+  .block-card--resized .block-card__text{box-sizing:border-box;flex:1 1 auto;min-height:0;overflow:auto;}
   .block-card__toolbar{
     position:absolute;top:-40px;left:0;display:none;align-items:center;gap:6px;
     background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:5px 6px;
