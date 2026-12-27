@@ -28,7 +28,7 @@
     touch-action:none;user-select:none;z-index:12;
   }
   .block-card--selected .block-card__resize-handle{display:block;}
-  .block-card--resized{box-sizing:border-box;}
+  .block-card--resized{box-sizing:border-box;max-width:none;}
   .block-card--resized .block-card__text{box-sizing:border-box;flex:1 1 auto;min-height:0;overflow:auto;}
   .block-card__toolbar{
     position:absolute;top:-40px;left:0;display:none;align-items:center;gap:6px;
