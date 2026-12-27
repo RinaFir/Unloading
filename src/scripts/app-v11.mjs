@@ -25,6 +25,7 @@ import { createViewportController } from "./features/canvas/viewport-controller.
 import { createSelectionController } from "./features/selection/selection-controller.mjs";
 import { createPanController } from "./features/canvas/pan-controller.mjs";
 import { createBlockDragController } from "./features/blocks/block-drag-controller.mjs";
+import { createBlockResizeController } from "./features/blocks/block-resize-controller.mjs";
 
 (function(){
   "use strict";
@@ -171,6 +172,16 @@ import { createBlockDragController } from "./features/blocks/block-drag-controll
     scheduleSave: workspaceHistory.scheduleSave
   });
   const { startBlockDrag } = blockDragController;
+  const blockResizeController = createBlockResizeController({
+    state,
+    documentRef: document,
+    windowRef: window,
+    setSelectedBlock,
+    renderConnections,
+    positionStylePanel,
+    scheduleSave: workspaceHistory.scheduleSave
+  });
+  const { startBlockResize } = blockResizeController;
   const panController = createPanController({
     state,
     viewport,
@@ -193,7 +204,7 @@ import { createBlockDragController } from "./features/blocks/block-drag-controll
       if(!scheme)return;
       scheme.blocks.forEach(block=>{
         const el=document.getElementById("block-"+block.id);
-        if(el){block.w=el.offsetWidth;block.h=el.offsetHeight;}
+        if(el&&!block.isResized){block.w=el.offsetWidth;block.h=el.offsetHeight;}
       });
       renderConnections();
       workspaceHistory.scheduleSave();
@@ -308,22 +319,7 @@ import { createBlockDragController } from "./features/blocks/block-drag-controll
 
   // ---------- geometry / viewport controller ----------
   // ---------- selection controller ----------
-  // ---------- block drag / resize ----------
-  function startBlockResize(e, block){
-    setSelectedBlock(block.id);
-    const startX = e.clientX, startY = e.clientY;
-    const origW = block.w, origH = block.h;
-    function move(ev){
-      const dx = (ev.clientX-startX)/state.scale, dy=(ev.clientY-startY)/state.scale;
-      block.w = Math.max(70, origW+dx); block.h = Math.max(44, origH+dy);
-      const el = document.getElementById("block-"+block.id);
-      if (el){ el.style.width = block.w+"px"; el.style.height = block.h+"px"; }
-      renderConnections();
-      positionStylePanel();
-    }
-    function up(){ window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); }
-    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
-  }
+  // ---------- block resize controller ----------
 
   // ---------- draw tool ----------
   function startDraw(e){
@@ -450,6 +446,11 @@ import { createBlockDragController } from "./features/blocks/block-drag-controll
     el.id = "block-"+block.id;
     el.style.left = block.x+"px"; el.style.top = block.y+"px";
     el.style.background = block.color;
+    if (block.isResized) {
+      el.classList.add("block-card--resized");
+      el.style.width = Math.max(70, Number(block.w) || 180) + "px";
+      el.style.height = Math.max(44, Number(block.h) || 84) + "px";
+    }
 
     const handle = document.createElement("div"); handle.className = "block-card__handle";
     const grip = document.createElement("div"); grip.className = "block-card__grip"; handle.appendChild(grip);
@@ -466,10 +467,11 @@ import { createBlockDragController } from "./features/blocks/block-drag-controll
     const text = document.createElement("div");
     text.className = "block-card__text"; text.contentEditable = "true"; text.spellcheck = false;
     text.textContent = block.text || "";
+    if (block.isResized) { text.style.width = "100%"; text.style.maxWidth = "100%"; }
     text.addEventListener("focus", ()=> setSelectedBlock(block.id));
     text.addEventListener("input", ()=>{
       block.text = text.innerText;
-      requestAnimationFrame(()=>{const live=document.getElementById("block-"+block.id);if(!live)return;block.w=live.offsetWidth;block.h=live.offsetHeight;renderConnections();positionStylePanel();});
+      requestAnimationFrame(()=>{const live=document.getElementById("block-"+block.id);if(!live)return;if(!block.isResized){block.w=live.offsetWidth;block.h=live.offsetHeight;}renderConnections();positionStylePanel();});
     });
     text.addEventListener("pointerdown", ev=>{
       // Текст всегда остаётся редактируемым, даже если выбран режим перемещения холста.
@@ -506,6 +508,14 @@ import { createBlockDragController } from "./features/blocks/block-drag-controll
     });
     toolbar.appendChild(dup); toolbar.appendChild(del); toolbar.appendChild(colors);
     el.appendChild(toolbar);
+    const resizeHandle = document.createElement("button");
+    resizeHandle.type = "button";
+    resizeHandle.className = "block-card__resize-handle";
+    resizeHandle.setAttribute("aria-label", "Изменить размер блока");
+    resizeHandle.title = "Изменить размер блока";
+    resizeHandle.textContent = "◢";
+    resizeHandle.addEventListener("pointerdown", ev => startBlockResize(ev, block));
+    el.appendChild(resizeHandle);
     applyBlockStyleToElement(block, el);
 
     handle.addEventListener("pointerdown", ev=>{
@@ -533,7 +543,7 @@ import { createBlockDragController } from "./features/blocks/block-drag-controll
   // ---------- rendering ----------
   function renderBlocks(){
     blocksLayer.innerHTML = "";
-    currentScheme().blocks.forEach(b=>{const el=buildBlockEl(b);blocksLayer.appendChild(el);b.w=el.offsetWidth;b.h=el.offsetHeight;});
+    currentScheme().blocks.forEach(b=>{const el=buildBlockEl(b);blocksLayer.appendChild(el);if(!b.isResized){b.w=el.offsetWidth;b.h=el.offsetHeight;}});
   }
   function renderConnections(){
     connGroup.innerHTML = "";
