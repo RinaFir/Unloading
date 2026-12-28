@@ -26,6 +26,7 @@ import { createSelectionController } from "./features/selection/selection-contro
 import { createPanController } from "./features/canvas/pan-controller.mjs";
 import { createBlockDragController } from "./features/blocks/block-drag-controller.mjs";
 import { createBlockResizeController } from "./features/blocks/block-resize-controller.mjs";
+import { createMarqueeSelectionController } from "./features/selection/marquee-selection-controller.mjs";
 
 (function(){
   "use strict";
@@ -182,6 +183,18 @@ import { createBlockResizeController } from "./features/blocks/block-resize-cont
     scheduleSave: workspaceHistory.scheduleSave
   });
   const { startBlockResize } = blockResizeController;
+  const marqueeSelectionController = createMarqueeSelectionController({
+    state,
+    viewport,
+    blocksLayer,
+    documentRef: document,
+    windowRef: window,
+    setSelectedBlocks,
+    setSelectedBlock,
+    setSelectedConnection,
+    scheduleSave: workspaceHistory.scheduleSave
+  });
+  const { startMarqueeSelection } = marqueeSelectionController;
   const panController = createPanController({
     state,
     viewport,
@@ -1505,14 +1518,6 @@ import { createBlockResizeController } from "./features/blocks/block-resize-cont
   }
 
   // ---------- viewport pointer handling ----------
-  function startMarqueeSelection(e){
-    const additive=e.ctrlKey||e.metaKey||e.shiftKey,initial=new Set(additive?(state.multiSelectedIds||[]):[]);
-    const startX=e.clientX,startY=e.clientY,vr=viewport.getBoundingClientRect(),box=document.createElement("div");
-    box.className="workspace__selection-marquee";viewport.appendChild(box);let lastX=startX,lastY=startY,moved=false;
-    function move(ev){lastX=ev.clientX;lastY=ev.clientY;if(Math.abs(lastX-startX)+Math.abs(lastY-startY)>4)moved=true;if(!moved)return;box.style.left=(Math.min(startX,lastX)-vr.left)+"px";box.style.top=(Math.min(startY,lastY)-vr.top)+"px";box.style.width=Math.abs(lastX-startX)+"px";box.style.height=Math.abs(lastY-startY)+"px";}
-    function finish(){window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",finish);window.removeEventListener("pointercancel",finish);if(moved){const l=Math.min(startX,lastX),r=Math.max(startX,lastX),t=Math.min(startY,lastY),bt=Math.max(startY,lastY);const hits=[...blocksLayer.querySelectorAll(".block-card")].filter(el=>{const q=el.getBoundingClientRect();return q.right>=l&&q.left<=r&&q.bottom>=t&&q.top<=bt;}).map(el=>el.id.slice(6));setSelectedBlocks([...new Set([...initial,...hits])]);}else if(!additive){setSelectedBlock(null);setSelectedConnection(null);}box.remove();workspaceHistory.scheduleSave();}
-    window.addEventListener("pointermove",move);window.addEventListener("pointerup",finish);window.addEventListener("pointercancel",finish);
-  }
   function moveSelectionToNewSchema(){
     const ids=[...(state.multiSelectedIds||[])];if(!ids.length)return;const scheme=currentScheme(),chosen=scheme.blocks.filter(block=>ids.includes(block.id));if(!chosen.length)return;
     const name=prompt("Название новой вложенной схемы","Выделенная часть");if(!name||!name.trim())return;
