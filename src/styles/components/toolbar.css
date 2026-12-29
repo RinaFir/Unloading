@@ -17,7 +17,8 @@
     font-family:'Fira Code',monospace;font-size:8.5px;letter-spacing:.08em;color:var(--text-dim);
     text-align:center;text-transform:uppercase;padding:2px 0 4px;
   }
-  .toolbar__colors{display:flex;flex-wrap:wrap;gap:5px;padding:6px 4px;width:58px;}\n  html{scrollbar-color:#30395d #0b1020;scrollbar-width:thin}*::-webkit-scrollbar{width:9px;height:9px}*::-webkit-scrollbar-track{background:#0b1020}*::-webkit-scrollbar-thumb{background:#30395d;border:2px solid #0b1020;border-radius:8px}*::-webkit-scrollbar-thumb:hover{background:#46547d}
+  .toolbar__colors{display:flex;flex-wrap:wrap;gap:5px;padding:6px 4px;width:58px;}
+  html{scrollbar-color:#30395d #0b1020;scrollbar-width:thin}*::-webkit-scrollbar{width:9px;height:9px}*::-webkit-scrollbar-track{background:#0b1020}*::-webkit-scrollbar-thumb{background:#30395d;border:2px solid #0b1020;border-radius:8px}*::-webkit-scrollbar-thumb:hover{background:#46547d}
   .toolbar__swatch{width:16px;height:16px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;}
   .toolbar__swatch.toolbar__swatch--active{border-color:#fff;}
  .toolbar__widths{display:flex;gap:5px;padding:2px 4px 6px;justify-content:center;}
