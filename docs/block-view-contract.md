@@ -132,6 +132,8 @@ createBlockView({
   palette,
   getViewState,
   applyStyle,
+  onTextInput,
+  onColorSelect,
   onSelect,
   onToggleSelect,
   onConnectBlock,
