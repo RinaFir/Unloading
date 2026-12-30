@@ -18,7 +18,7 @@ export function createBlockView({
   onDragStart,
   onResizeStart
 }) {
-  function createElement(block) {
+  function createElement(block, styleSnapshot) {
     const viewState = getViewState();
     const selectedIds = viewState.selectedBlockIds || [];
     const element = documentRef.createElement("div");
@@ -154,7 +154,7 @@ export function createBlockView({
     });
     element.appendChild(resizeHandle);
 
-    applyStyle(block, element);
+    applyStyle(styleSnapshot, element);
 
     handle.addEventListener("pointerdown", event => {
       event.stopPropagation();
