@@ -6,7 +6,7 @@
 ## 1. Область аудита и границы версий
 
 - Пользовательская точка входа остаётся `ploskost_dorabotka_interactions_v11.html`.
-- Основная логика v11 остаётся в `src/scripts/app-v11.mjs` как ES module с основным IIFE. После последнего этапа из него вынесены нормализация стилей, применение стиля к DOM и создание одной карточки блока; команды и рендер коллекции всё ещё остаются внутри IIFE.
+- Основная логика v11 остаётся в `src/scripts/app-v11.mjs` как ES module с основным IIFE. Из него вынесены нормализация стилей, применение стиля к DOM, создание одной карточки и полный рендер коллекции блоков. Команды блоков и style panel всё ещё остаются внутри IIFE.
 - В HTML остаются четыре JS-подключения: два внешних скрипта оформления, ES module `src/scripts/app-v11.mjs` и ES-модуль `src/scripts/features/text-sync/text-sync-ui-v1.mjs`.
 - Вынесенный IIFE содержит около 147 объявленных именованных функций по статическому поиску. Это инвентаризационная оценка, а не число функций, гарантированно вызываемых в runtime.
 - Внешние активные зависимости v11: `src/scripts/features/appearance/appearance-themes.js`, `src/scripts/features/appearance/appearance-runtime.js`, `src/scripts/app-v11.mjs`, `src/scripts/utils/text.mjs`, `src/scripts/features/text-sync/text-sync-ui-v1.mjs`, `core/model.mjs`, `core/text-sync.mjs`.
@@ -22,7 +22,7 @@
 | История и сохранение | `createWorkspaceHistory` в `features/workspace/workspace-history.mjs` | Снимки состояния, Undo/Redo, localStorage и восстановление; приложение передаёт состояние и UI-callback через фабрику |
 | Выделение и интеракции | `setSelectedBlocks`, `setSelectedBlock`, `toggleSelectedBlock`, `setSelectedConnection`, `startBlockDrag`, `startBlockResize`, `startMarqueeSelection`, `moveSelectionToNewSchema` | Состояние выделения и пользовательские жесты |
 | Холст и масштаб | `createViewportController` в `features/canvas/viewport-controller.mjs`; `startPan` остаётся в IIFE | Координаты, преобразование холста, zoom/reset/fit и readout; DOM и callbacks передаются через фабрику |
-| Блоки | `addBlockAt`, `deleteBlock`, `duplicateBlock`, `deleteSelected`, `duplicateSelected`, `renderBlocks`; `createBlockView` в `features/blocks/block-view.mjs` | Команды и рендер коллекции остаются в IIFE; DOM одной карточки вынесен в view |
+| Блоки | `addBlockAt`, `deleteBlock`, `duplicateBlock`, `deleteSelected`, `duplicateSelected`; `createBlockView` в `features/blocks/block-view.mjs`; `createBlockRenderer` в `features/blocks/block-renderer.mjs` | Команды остаются в IIFE; DOM одной карточки и полная перерисовка коллекции вынесены в отдельные модули |
 | Связи | `addConnection`, `connectionGeometry`, `deleteConnection`, `renderConnections`, `renderConnectionActionBar`, `drawArrowHead` | Модель связей, геометрия, SVG и действия над связями |
 | Схемы и навигация | `renderBreadcrumb`, `navigateToLevel`, `openChildScheme`, `renderTabs`, `addScheme`, `switchScheme`, `deleteScheme`, `renameScheme` | Переключение схем, вложенность и навигация |
 | Инструменты и оформление | `applyGlobalBlockWidth`, `syncStylePanel`, `renderColorRow`, `renderWidthRow`, `setTool`, `updateCursor`; `normalizeBlockStyle` в `model/block-style-model.mjs`; DOM-оформление в `features/blocks/block-style-view.mjs` | Модель стиля и применение к DOM вынесены; панель стилей и глобальные настройки остаются в IIFE |
@@ -185,7 +185,7 @@
 
 ### Что остаётся внутри `app-v11.mjs`
 
-1. **Блоки:** создание, удаление, дублирование, применение стилей, генерация DOM и `renderBlocks`.
+1. **Блоки:** создание, удаление и дублирование; применение стилей, генерация DOM одной карточки и полная перерисовка коллекции вынесены в `block-style-view`, `block-view` и `block-renderer`.
 2. **Связи:** создание/удаление, SVG-рендер, action bar и синхронизация с блоками.
 3. **Схемы и навигация:** вкладки, breadcrumb, вложенные схемы, переключение/переименование/удаление.
 4. **Импортный UI:** HTML/JSON/text overlay, конфликт ID, выбор режима вставки, preview/placement, confirm/cancel. Парсеры уже вынесены, UI и orchestration — нет.
