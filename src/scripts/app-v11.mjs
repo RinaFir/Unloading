@@ -450,7 +450,7 @@ import { createMarqueeSelectionController } from "./features/selection/marquee-s
       selectedBlockIds: state.multiSelectedIds || [state.selectedIds.block],
       connectStartBlockId: typeof state.connectStart === "string" ? state.connectStart : null
     }),
-    applyStyle: applyBlockStyleToElement,
+    applyStyle: (style, element) => applyBlockStyleToElementView(style, element),
     onTextInput({ blockId, text }) {
       const block = currentScheme().blocks.find(item => item.id === blockId);
       if (!block) return;
@@ -506,7 +506,7 @@ import { createMarqueeSelectionController } from "./features/selection/marquee-s
   });
 
   function buildBlockEl(block) {
-    return blockView.createElement(block);
+    return blockView.createElement(block, blockStyle(block));
   }
 
   // ---------- rendering ----------
