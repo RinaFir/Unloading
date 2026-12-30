@@ -1,12 +1,12 @@
 # Архитектурный аудит редактора v11
 
-> Базовый аудит: 2026-12-24. Текущий статус переноса обновлён 2026-12-26 по ветке `refactor/bem-architecture`.
+> Базовый аудит: 2026-12-24. Текущий статус переноса обновлён 2026-12-30 по ветке `refactor/bem-architecture`.
 > Это не завершённый рефакторинг: часть независимых функций уже вынесена в feature/model/utils-модули, но основной IIFE v11 остаётся крупным.
 
 ## 1. Область аудита и границы версий
 
 - Пользовательская точка входа остаётся `ploskost_dorabotka_interactions_v11.html`.
-- Основная логика v11 находится в `src/scripts/app-v11.mjs` как ES module с оставшимся основным IIFE; после выделения текстовых/модельных функций, истории и viewport-контроллера длина файла — около 113 тыс. символов.
+- Основная логика v11 остаётся в `src/scripts/app-v11.mjs` как ES module с основным IIFE. После последнего этапа из него вынесены нормализация стилей, применение стиля к DOM и создание одной карточки блока; команды и рендер коллекции всё ещё остаются внутри IIFE.
 - В HTML остаются четыре JS-подключения: два внешних скрипта оформления, ES module `src/scripts/app-v11.mjs` и ES-модуль `src/scripts/features/text-sync/text-sync-ui-v1.mjs`.
 - Вынесенный IIFE содержит около 147 объявленных именованных функций по статическому поиску. Это инвентаризационная оценка, а не число функций, гарантированно вызываемых в runtime.
 - Внешние активные зависимости v11: `src/scripts/features/appearance/appearance-themes.js`, `src/scripts/features/appearance/appearance-runtime.js`, `src/scripts/app-v11.mjs`, `src/scripts/utils/text.mjs`, `src/scripts/features/text-sync/text-sync-ui-v1.mjs`, `core/model.mjs`, `core/text-sync.mjs`.
@@ -22,10 +22,10 @@
 | История и сохранение | `createWorkspaceHistory` в `features/workspace/workspace-history.mjs` | Снимки состояния, Undo/Redo, localStorage и восстановление; приложение передаёт состояние и UI-callback через фабрику |
 | Выделение и интеракции | `setSelectedBlocks`, `setSelectedBlock`, `toggleSelectedBlock`, `setSelectedConnection`, `startBlockDrag`, `startBlockResize`, `startMarqueeSelection`, `moveSelectionToNewSchema` | Состояние выделения и пользовательские жесты |
 | Холст и масштаб | `createViewportController` в `features/canvas/viewport-controller.mjs`; `startPan` остаётся в IIFE | Координаты, преобразование холста, zoom/reset/fit и readout; DOM и callbacks передаются через фабрику |
-| Блоки | `addBlockAt`, `deleteBlock`, `duplicateBlock`, `deleteSelected`, `duplicateSelected`, `buildBlockEl`, `renderBlocks` | Команды над блоками и их DOM-представление |
+| Блоки | `addBlockAt`, `deleteBlock`, `duplicateBlock`, `deleteSelected`, `duplicateSelected`, `renderBlocks`; `createBlockView` в `features/blocks/block-view.mjs` | Команды и рендер коллекции остаются в IIFE; DOM одной карточки вынесен в view |
 | Связи | `addConnection`, `connectionGeometry`, `deleteConnection`, `renderConnections`, `renderConnectionActionBar`, `drawArrowHead` | Модель связей, геометрия, SVG и действия над связями |
 | Схемы и навигация | `renderBreadcrumb`, `navigateToLevel`, `openChildScheme`, `renderTabs`, `addScheme`, `switchScheme`, `deleteScheme`, `renameScheme` | Переключение схем, вложенность и навигация |
-| Инструменты и оформление | `applyGlobalBlockWidth`, `applyBlockStyleToElement`, `syncStylePanel`, `renderColorRow`, `renderWidthRow`, `setTool`, `updateCursor` | Инструменты, панель стилей и визуальные параметры |
+| Инструменты и оформление | `applyGlobalBlockWidth`, `syncStylePanel`, `renderColorRow`, `renderWidthRow`, `setTool`, `updateCursor`; `normalizeBlockStyle` в `model/block-style-model.mjs`; DOM-оформление в `features/blocks/block-style-view.mjs` | Модель стиля и применение к DOM вынесены; панель стилей и глобальные настройки остаются в IIFE |
 | Импорт и текст | `parseStructuredText`, `buildStructuredDiff`, `applyStructuredText`, `parseJSONImport`, `parseHTMLImport`, `findAppendConflicts`, `remapAppendConflictingIds`, `startJSONPlacement`, `applyTextImport` | Разбор входных данных, diff, конфликты ID и размещение |
 | Экспорт | `downloadJSON`, `exportHTML`, `exportCurrent`, `exportAll`, `exportPNG` | Сериализация и генерация файлов |
 | Общий рендер | `render`, `renderTabs`, `renderBlocks`, `renderConnections`, `renderStrokes` | Синхронизация DOM с состоянием |
