@@ -15,7 +15,7 @@ class FakeElement {
     this.innerText = "";
     this.classList = {
       add: name => {
-        const names = this.className.split(/\\s+/).filter(Boolean);
+        const names = this.className.split(/\s+/).filter(Boolean);
         if (!names.includes(name)) names.push(name);
         this.className = names.join(" ");
       }
