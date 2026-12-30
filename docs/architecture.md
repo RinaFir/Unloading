@@ -34,10 +34,15 @@ src/
     ├── app-v11.mjs
     ├── model/
     │   ├── legacy-scheme.mjs
-    │   └── legacy-scheme.test.mjs
+    │   ├── legacy-scheme.test.mjs
+    │   ├── block-style-model.mjs
+    │   ├── block-style-model.test.mjs
+    │   ├── scheme-merge.mjs
+    │   └── connection-geometry.mjs
     ├── utils/
     │   ├── text.mjs
     │   ├── text.test.mjs
+    │   ├── math.mjs
     │   ├── geometry.mjs
     │   └── geometry.test.mjs
     └── features/
