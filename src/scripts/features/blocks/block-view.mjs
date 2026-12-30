@@ -180,9 +180,10 @@ export function createBlockView({
       event.stopPropagation();
       if (tool === "connect") return;
       if (tool === "select") {
+        const currentSelectedIds = getViewState().selectedBlockIds || [];
         if (event.ctrlKey || event.metaKey || event.shiftKey) {
           onToggleSelect({ blockId: block.id });
-        } else if (!selectedIds.includes(block.id)) {
+        } else if (!currentSelectedIds.includes(block.id)) {
           onSelect({ blockId: block.id });
         }
         onClearConnection();
