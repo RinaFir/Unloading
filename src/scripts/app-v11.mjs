@@ -12,9 +12,10 @@ import {
   createLegacyScheme,
   getCurrentScheme,
   getRootScheme,
-  normalizeBlockStyle,
   syncLegacySchemeColors
 } from "./model/legacy-scheme.mjs";
+import { normalizeBlockStyle } from "./model/block-style-model.mjs";
+import { applyBlockStyleToElement as applyBlockStyleToElementView } from "./features/blocks/block-style-view.mjs";
 import { serializeSchemeText } from "./features/text-sync/scheme-text.mjs";
 import { createStructuredTextParser } from "./features/text-sync/structured-text-parser.mjs";
 import { buildStructuredDiff } from "./features/text-sync/scheme-diff.mjs";
@@ -231,20 +232,7 @@ import { createMarqueeSelectionController } from "./features/selection/marquee-s
 
   function blockStyle(block){ return normalizeBlockStyle(block, DEFAULT_BLOCK_STYLE); }
   function applyBlockStyleToElement(block, el){
-    const st = blockStyle(block);
-    el.style.background = st.background;
-    el.style.border = st.borderWidth + "px solid " + st.borderColor;
-    const text = el.querySelector(".block-card__text");
-    if (text){
-      text.style.color = st.color;
-      text.style.fontFamily = st.fontFamily;
-      text.style.fontSize = st.fontSize + "px";
-      text.style.fontWeight = st.fontWeight;
-      text.style.textAlign = st.textAlign;
-      text.style.lineHeight = st.lineHeight;
-      text.style.padding = "12px";
-      text.style.justifyContent = st.verticalAlign === "center" ? "center" : st.verticalAlign === "bottom" ? "flex-end" : "flex-start";
-    }
+    applyBlockStyleToElementView(block, el, DEFAULT_BLOCK_STYLE);
   }
   function selectedBlock(){
     return currentScheme().blocks.find(b => b.id === state.selectedIds.block) || null;
