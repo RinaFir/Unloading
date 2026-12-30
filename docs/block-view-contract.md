@@ -142,7 +142,7 @@ createBlockView({
   onDragStart,
   onResizeStart
 }) => ({
-  createElement(block)
+  createElement(block, styleSnapshot)
 })
 ```
 
@@ -187,6 +187,7 @@ Payload callbacks:
 
 - Сохранить `contentEditable`, `spellcheck=false` и редактирование текста при любом инструменте.
 - `pointerdown` на текстовом поле не должен запускать pan или drag.
+- `onSelect` при фокусе текста не очищает выбранную связь; `onClearConnection` вызывается отдельно только при `pointerdown` карточки в режиме select.
 - Порты и кнопки не должны всплытием запускать выбор/перетаскивание родительского блока.
 - Сохранить различие select/pan/connect, ctrl/meta/shift для множественного выделения и текущее поведение клика по блоку в режиме connect.
 - View не подписывается на глобальные `window`/ `document` события. Pointer lifecycle остаётся в соответствующих контроллерах.
