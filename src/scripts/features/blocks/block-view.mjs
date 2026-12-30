@@ -7,6 +7,7 @@ export function createBlockView({
   onColorSelect,
   onSelect,
   onToggleSelect,
+  onClearConnection,
   onPanStart,
   onConnectBlock,
   onConnectPort,
@@ -184,6 +185,7 @@ export function createBlockView({
         } else if (!selectedIds.includes(block.id)) {
           onSelect({ blockId: block.id });
         }
+        onClearConnection();
       }
     });
 
