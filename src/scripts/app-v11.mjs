@@ -17,6 +17,7 @@ import {
 import { normalizeBlockStyle } from "./model/block-style-model.mjs";
 import { applyBlockStyleToElement as applyBlockStyleToElementView } from "./features/blocks/block-style-view.mjs";
 import { createBlockView } from "./features/blocks/block-view.mjs";
+import { createBlockRenderer } from "./features/blocks/block-renderer.mjs";
 import { serializeSchemeText } from "./features/text-sync/scheme-text.mjs";
 import { createStructuredTextParser } from "./features/text-sync/structured-text-parser.mjs";
 import { buildStructuredDiff } from "./features/text-sync/scheme-diff.mjs";
@@ -510,9 +511,19 @@ import { createMarqueeSelectionController } from "./features/selection/marquee-s
   }
 
   // ---------- rendering ----------
-  function renderBlocks(){
-    blocksLayer.innerHTML = "";
-    currentScheme().blocks.forEach(b=>{const el=buildBlockEl(b);blocksLayer.appendChild(el);if(!b.isResized){b.w=el.offsetWidth;b.h=el.offsetHeight;}});
+  const blockRenderer = createBlockRenderer({
+    container: blocksLayer,
+    createBlockElement: buildBlockEl,
+    onMeasureBlock({ blockId, width, height }) {
+      const block = currentScheme().blocks.find(item => item.id === blockId);
+      if (!block || block.isResized) return;
+      block.w = width;
+      block.h = height;
+    }
+  });
+
+  function renderBlocks() {
+    blockRenderer.render(currentScheme().blocks);
   }
   function renderConnections(){
     connGroup.innerHTML = "";
