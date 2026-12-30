@@ -65,6 +65,7 @@ function setup(overrides = {}) {
     onColorSelect: record("color"),
     onSelect: record("select"),
     onToggleSelect: record("toggle"),
+    onClearConnection: record("clearConnection"),
     onPanStart: record("pan"),
     onConnectBlock: record("connectBlock"),
     onConnectPort: record("connectPort"),
@@ -109,6 +110,7 @@ test("emits text, color, port, toolbar and nested-scheme callbacks", () => {
   assert.deepEqual(calls.find(call => call.name === "text").payload, { blockId: "b-1", text: "Изменённый текст" });
   text.dispatch("focus");
   assert.deepEqual(calls.find(call => call.name === "select").payload, { blockId: "b-1" });
+  assert.equal(calls.filter(call => call.name === "clearConnection").length, 0);
 
   setViewState({ tool: "connect", selectedBlockIds: [], connectStartBlockId: null });
   const rightPort = element.children.find(child => child.dataset.side === "right");
@@ -139,6 +141,7 @@ test("routes select, pan, drag and resize interactions through callbacks", () =>
   const pointer = element.dispatch("pointerdown", event);
   assert.equal(pointer.stopped, true);
   assert.deepEqual(calls.find(call => call.name === "toggle").payload, { blockId: "b-1" });
+  assert.equal(calls.filter(call => call.name === "clearConnection").length, 1);
 
   setViewState({ tool: "pan", selectedBlockIds: [], connectStartBlockId: null });
   element.dispatch("pointerdown", {});
