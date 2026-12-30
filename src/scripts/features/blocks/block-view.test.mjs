@@ -60,7 +60,7 @@ function setup(overrides = {}) {
     documentRef,
     palette: ["#111111", "#222222"],
     getViewState: () => viewState,
-    applyStyle: (block, element) => calls.push({ name: "applyStyle", payload: { block, element } }),
+    applyStyle: (block, element) => calls.push({ name: "applyStyle", payload: { style: block, element } }),
     onTextInput: record("text"),
     onColorSelect: record("color"),
     onSelect: record("select"),
@@ -82,10 +82,11 @@ function setup(overrides = {}) {
 const block = {
   id: "b-1", x: 12, y: 34, w: 200, h: 90, text: "Текст", color: "#123456"
 };
+const styleSnapshot = { background: "#123456", color: "#F0F3FF", fontFamily: "Fira Code", fontSize: 18, fontWeight: 500, textAlign: "left", verticalAlign: "center", lineHeight: 1.4, borderColor: "#2C3036", borderWidth: 1, padding: 12 };
 
 test("creates the legacy block DOM structure and preserves hooks", () => {
   const { view, calls } = setup({ viewState: { selectedBlockIds: ["b-1"], connectStartBlockId: "b-1" } });
-  const element = view.createElement(block);
+  const element = view.createElement(block, styleSnapshot);
   assert.equal(element.id, "block-b-1");
   assert.equal(element.className, "block-card block-card--selected block-card--pending");
   assert.equal(element.style.left, "12px");
@@ -103,7 +104,7 @@ test("creates the legacy block DOM structure and preserves hooks", () => {
 
 test("emits text, color, port, toolbar and nested-scheme callbacks", () => {
   const { view, calls, setViewState } = setup();
-  const element = view.createElement({ ...block, childSchema: { blocks: [{}, {}] } });
+  const element = view.createElement({ ...block, childSchema: { blocks: [{}, {}] } }, styleSnapshot);
   const text = element.find(child => child.className === "block-card__text");
   text.innerText = "Изменённый текст";
   text.dispatch("input");
