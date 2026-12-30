@@ -159,6 +159,18 @@ test("routes select, pan, drag and resize interactions through callbacks", () =>
   assert.equal(resizeCall.payload.blockId, "b-1");
 });
 
+test("uses fresh selection state after the view has been created", () => {
+  const { view, calls, setViewState } = setup();
+  const element = view.createElement(block);
+  setViewState({ tool: "select", selectedBlockIds: ["b-1"], connectStartBlockId: null });
+  element.dispatch("pointerdown", {});
+  assert.equal(calls.filter(call => call.name === "select").length, 0);
+  assert.equal(calls.filter(call => call.name === "clearConnection").length, 1);
+  setViewState({ tool: "select", selectedBlockIds: [], connectStartBlockId: null });
+  element.dispatch("pointerdown", {});
+  assert.equal(calls.filter(call => call.name === "select").length, 1);
+});
+
 test("keeps resized dimensions and nested metadata in the view", () => {
   const { view } = setup();
   const element = view.createElement({
