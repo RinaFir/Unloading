@@ -16,6 +16,7 @@ import {
 } from "./model/legacy-scheme.mjs";
 import { normalizeBlockStyle } from "./model/block-style-model.mjs";
 import { applyBlockStyleToElement as applyBlockStyleToElementView } from "./features/blocks/block-style-view.mjs";
+import { createBlockView } from "./features/blocks/block-view.mjs";
 import { serializeSchemeText } from "./features/text-sync/scheme-text.mjs";
 import { createStructuredTextParser } from "./features/text-sync/structured-text-parser.mjs";
 import { buildStructuredDiff } from "./features/text-sync/scheme-diff.mjs";
@@ -441,104 +442,72 @@ import { createMarqueeSelectionController } from "./features/selection/marquee-s
   function duplicateSelected(){ if (state.selectedIds.block) duplicateBlock(state.selectedIds.block); }
 
   // ---------- building block DOM ----------
-  function buildBlockEl(block){
-    const el = document.createElement("div");
-    el.className = "block-card" + ((state.multiSelectedIds||[state.selectedIds.block]).includes(block.id) ? " block-card--selected":"") + (state.connectStart===block.id ? " block-card--pending":"");
-    el.id = "block-"+block.id;
-    el.style.left = block.x+"px"; el.style.top = block.y+"px";
-    el.style.background = block.color;
-    if (block.isResized) {
-      el.classList.add("block-card--resized");
-      el.style.width = Math.max(70, Number(block.w) || 180) + "px";
-      el.style.height = Math.max(44, Number(block.h) || 84) + "px";
+  const blockView = createBlockView({
+    documentRef: document,
+    palette: PALETTE,
+    getViewState: () => ({
+      tool: state.tool,
+      selectedBlockIds: state.multiSelectedIds || [state.selectedIds.block],
+      connectStartBlockId: state.connectStart === state.selectedIds.block ? state.selectedIds.block : state.connectStart
+    }),
+    applyStyle: applyBlockStyleToElement,
+    onTextInput({ blockId, text }) {
+      const block = currentScheme().blocks.find(item => item.id === blockId);
+      if (!block) return;
+      block.text = text;
+      requestAnimationFrame(() => {
+        const live = document.getElementById("block-" + blockId);
+        if (!live) return;
+        if (!block.isResized) {
+          block.w = live.offsetWidth;
+          block.h = live.offsetHeight;
+        }
+        renderConnections();
+        positionStylePanel();
+      });
+    },
+    onColorSelect({ blockId, color }) {
+      const block = currentScheme().blocks.find(item => item.id === blockId);
+      if (!block) return;
+      block.color = color;
+      blockStyle(block).background = color;
+      const element = document.getElementById("block-" + blockId);
+      if (element) applyBlockStyleToElement(block, element);
+      syncStylePanel();
+    },
+    onSelect({ blockId }) {
+      setSelectedBlock(blockId);
+      setSelectedConnection(null);
+    },
+    onToggleSelect({ blockId }) {
+      toggleSelectedBlock(blockId);
+      setSelectedConnection(null);
+    },
+    onPanStart({ event }) { startPan(event); },
+    onConnectBlock({ blockId }) {
+      const block = currentScheme().blocks.find(item => item.id === blockId);
+      if (block) onBlockClickForConnect(block);
+    },
+    onConnectPort({ blockId, side }) {
+      const block = currentScheme().blocks.find(item => item.id === blockId);
+      if (block) onPortClick(block, side);
+    },
+    onOpenChild({ blockId }) { openChildScheme(blockId); },
+    onOpenTextImporter({ blockId }) { openTextImporter(blockId); },
+    onDuplicate({ blockId }) { duplicateBlock(blockId); },
+    onDelete({ blockId }) { deleteBlock(blockId); },
+    onDragStart({ event, blockId }) {
+      const block = currentScheme().blocks.find(item => item.id === blockId);
+      if (block) startBlockDrag(event, block);
+    },
+    onResizeStart({ event, blockId }) {
+      const block = currentScheme().blocks.find(item => item.id === blockId);
+      if (block) startBlockResize(event, block);
     }
+  });
 
-    const handle = document.createElement("div"); handle.className = "block-card__handle";
-    const grip = document.createElement("div"); grip.className = "block-card__grip"; handle.appendChild(grip);
-    el.appendChild(handle);
-    ["top","right","bottom","left"].forEach(side=>{
-      const port=document.createElement("button");
-      port.type="button"; port.className="block-card__port"; port.dataset.side=side;
-      port.title="Начало / конец связи: "+({top:"сверху",right:"справа",bottom:"снизу",left:"слева"}[side]);
-      port.addEventListener("pointerdown",ev=>ev.stopPropagation());
-      port.addEventListener("click",ev=>{ev.stopPropagation(); if(state.tool==="connect") onPortClick(block,side);});
-      el.appendChild(port);
-    });
-
-    const text = document.createElement("div");
-    text.className = "block-card__text"; text.contentEditable = "true"; text.spellcheck = false;
-    text.textContent = block.text || "";
-    if (block.isResized) { text.style.width = "100%"; text.style.maxWidth = "100%"; }
-    text.addEventListener("focus", ()=> setSelectedBlock(block.id));
-    text.addEventListener("input", ()=>{
-      block.text = text.innerText;
-      requestAnimationFrame(()=>{const live=document.getElementById("block-"+block.id);if(!live)return;if(!block.isResized){block.w=live.offsetWidth;block.h=live.offsetHeight;}renderConnections();positionStylePanel();});
-    });
-    text.addEventListener("pointerdown", ev=>{
-      // Текст всегда остаётся редактируемым, даже если выбран режим перемещения холста.
-      // Само поле не запускает панорамирование: для перемещения холста используйте
-      // пустое место блока/холста или верхнюю ручку блока.
-      ev.stopPropagation();
-    });
-    el.appendChild(text);
-
-    if(block.childSchema){
-      el.classList.add("block-card--container");
-      const meta=document.createElement("div");meta.className="block-card__submeta";
-      const label=document.createElement("span");label.textContent="РАЗДЕЛ · "+block.childSchema.blocks.length+" БЛОК(ОВ)";
-      const enter=document.createElement("button");enter.type="button";enter.textContent="ОТКРЫТЬ ↗";
-      enter.addEventListener("pointerdown",ev=>ev.stopPropagation());enter.addEventListener("click",ev=>{ev.stopPropagation();openChildScheme(block.id);});
-      meta.appendChild(label);meta.appendChild(enter);el.appendChild(meta);
-    }
-    const toolbar = document.createElement("div"); toolbar.className = "block-card__toolbar";
-    const breakdown=document.createElement("button");breakdown.className="block-card__action";breakdown.title="Разложить текст на вложенные блоки";breakdown.textContent="Разложить";
-    breakdown.addEventListener("pointerdown",ev=>ev.stopPropagation());breakdown.addEventListener("click",()=>openTextImporter(block.id));toolbar.appendChild(breakdown);
-    if(block.childSchema){const enter=document.createElement("button");enter.className="block-card__action";enter.title="Открыть вложенную схему";enter.textContent="Внутрь ↗";enter.addEventListener("pointerdown",ev=>ev.stopPropagation());enter.addEventListener("click",()=>openChildScheme(block.id));toolbar.appendChild(enter);}
-    const dup = document.createElement("button"); dup.className="block-card__action"; dup.title="Дублировать"; dup.textContent="⧉";
-    dup.addEventListener("pointerdown", ev=>ev.stopPropagation());
-    dup.addEventListener("click", ()=> duplicateBlock(block.id));
-    const del = document.createElement("button"); del.className="block-card__action"; del.title="Удалить"; del.textContent="✕";
-    del.addEventListener("pointerdown", ev=>ev.stopPropagation());
-    del.addEventListener("click", ()=> deleteBlock(block.id));
-    const colors = document.createElement("div"); colors.className="block-card__palette";
-    PALETTE.forEach(c=>{
-      const sw = document.createElement("button"); sw.className="block-card__swatch"; sw.style.background=c;
-      sw.addEventListener("pointerdown", ev=>ev.stopPropagation());
-      sw.addEventListener("click", ()=>{ block.color=c; blockStyle(block).background=c; applyBlockStyleToElement(block, el); syncStylePanel(); });
-      colors.appendChild(sw);
-    });
-    toolbar.appendChild(dup); toolbar.appendChild(del); toolbar.appendChild(colors);
-    el.appendChild(toolbar);
-    const resizeHandle = document.createElement("button");
-    resizeHandle.type = "button";
-    resizeHandle.className = "block-card__resize-handle";
-    resizeHandle.setAttribute("aria-label", "Изменить размер блока");
-    resizeHandle.title = "Изменить размер блока";
-    resizeHandle.textContent = "◢";
-    resizeHandle.addEventListener("pointerdown", ev => startBlockResize(ev, block));
-    el.appendChild(resizeHandle);
-    applyBlockStyleToElement(block, el);
-
-    handle.addEventListener("pointerdown", ev=>{
-      ev.stopPropagation();
-      if(state.tool==="pan"){startPan(ev);return;}
-      if(state.tool==="select"){startBlockDrag(ev,block);return;}
-    });
-    el.addEventListener("click", ev=>{
-      if (state.tool==="connect") { ev.stopPropagation(); onBlockClickForConnect(block); }
-    });
-    el.addEventListener("pointerdown", ev=>{
-      if(state.tool==="pan"){ev.stopPropagation();startPan(ev);return;}
-      ev.stopPropagation();
-      if(state.tool==="connect")return;
-      if(state.tool==="select"){
-        if(ev.ctrlKey||ev.metaKey||ev.shiftKey)toggleSelectedBlock(block.id);
-        else if(!(state.multiSelectedIds||[]).includes(block.id))setSelectedBlock(block.id);
-        setSelectedConnection(null);
-      }
-    });
-
-    return el;
+  function buildBlockEl(block) {
+    return blockView.createElement(block);
   }
 
   // ---------- rendering ----------
