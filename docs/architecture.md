@@ -102,6 +102,8 @@ src/scripts/
 │   ├── blocks/                  # block-view, block-style-view, drag/resize; commands и renderer ещё в app-v11.mjs
 │   │   ├── block-view.mjs
 │   │   ├── block-view.test.mjs
+│   │   ├── block-renderer.mjs
+│   │   ├── block-renderer.test.mjs
 │   │   ├── block-style-view.mjs
 │   │   ├── block-style-view.test.mjs
 │   │   ├── block-drag-controller.mjs
