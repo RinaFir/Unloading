@@ -70,7 +70,6 @@ src/scripts/features/blocks/
 ├── block-commands.mjs
 ├── block-view.mjs
 ├── block-renderer.mjs
-├── block-style-model.mjs
 ├── block-style-view.mjs
 ├── block-style-panel.mjs
 ├── block-drag-controller.mjs       # существует
@@ -78,7 +77,7 @@ src/scripts/features/blocks/
 └── *.test.mjs
 ```
 
-Не создавать файлы заранее только ради соответствия дереву. Каждый модуль появляется вместе с переносом конкретной ответственности и тестами.
+Модельная нормализация стилей находится в `src/scripts/model/block-style-model.mjs`, так как это правило legacy-данных, а не DOM-функция feature. Не создавать файлы заранее только ради соответствия дереву. Каждый модуль появляется вместе с переносом конкретной ответственности и тестами.
 
 ## 4. Контракты модулей
 
