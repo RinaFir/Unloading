@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { normalizeBlockStyle } from "./block-style-model.mjs";
 import {
   createLegacyScheme,
   getCurrentScheme,
   getRootScheme,
-  normalizeBlockStyle,
   syncLegacySchemeColors
 } from "./legacy-scheme.mjs";
 
@@ -36,23 +36,6 @@ test("root and nested current scheme resolve through navigation path", () => {
 
 test("missing root scheme resolves to null for current scheme", () => {
   assert.equal(getCurrentScheme({ schemes: [], currentSchemeId: "missing", navPath: [] }), null);
-});
-
-test("block style migration preserves saved background and normalizes legacy values", () => {
-  const defaults = { background: "#111111", color: "#F0F3FF", padding: 12, fontSize: 18 };
-  const block = { color: "#ff0000", style: { color: "#23262B", padding: 6 } };
-  const style = normalizeBlockStyle(block, defaults);
-  assert.equal(style.background, "#ff0000");
-  assert.equal(style.color, "#F0F3FF");
-  assert.equal(style.padding, 4);
-  assert.equal(block.color, "#ff0000");
-});
-
-test("saved style background remains authoritative over legacy color", () => {
-  const block = { color: "#ff0000", style: { background: "#00ff00" } };
-  const style = normalizeBlockStyle(block, { background: "#111111", color: "#fff", padding: 12 });
-  assert.equal(style.background, "#00ff00");
-  assert.equal(block.color, "#00ff00");
 });
 
 test("legacy scheme color sync applies block styles recursively", () => {
