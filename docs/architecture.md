@@ -71,10 +71,18 @@ src/scripts/
 ├── app-v11.mjs                  # composition root и текущая точка входа; постепенно худеет
 ├── model/                       # правила и структуры legacy-модели v11
 │   ├── legacy-scheme.mjs
+│   ├── block-style-model.mjs
+│   ├── block-style-model.test.mjs
 │   ├── scheme-merge.mjs
 │   └── connection-geometry.mjs
 ├── features/
-│   ├── blocks/                  # команды, view, renderer, style, drag/resize
+│   ├── blocks/                  # block-view, block-style-view, drag/resize; commands и renderer ещё в app-v11.mjs
+│   │   ├── block-view.mjs
+│   │   ├── block-view.test.mjs
+│   │   ├── block-style-view.mjs
+│   │   ├── block-style-view.test.mjs
+│   │   ├── block-drag-controller.mjs
+│   │   └── block-resize-controller.mjs
 │   ├── connections/             # модельные операции и SVG/UI связей
 │   ├── selection/               # выбор блока/связи и marquee
 │   ├── canvas/                  # viewport, pan, zoom, fit
