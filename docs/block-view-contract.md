@@ -1,6 +1,6 @@
 # Архитектурный контракт блоков v11
 
- > Статус: **частично реализован**. Нормализация стилей вынесена в `model/block-style-model.mjs`, применение нормализованного snapshot к DOM — в `features/blocks/block-style-view.mjs`, DOM одной карточки — в `features/blocks/block-view.mjs`. Renderer, commands и style panel ещё остаются в `app-v11.mjs`.
+> Статус: **частично реализован**. Нормализация стилей вынесена в `model/block-style-model.mjs`, применение нормализованного snapshot к DOM — в `features/blocks/block-style-view.mjs`, DOM одной карточки — в `features/blocks/block-view.mjs`. Renderer, commands и style panel ещё остаются в `app-v11.mjs`.
 >
 > Область: операции над блоками, DOM-представление одной карточки, отрисовка коллекции, выделение и оформление. Источник истины текущего поведения — `src/scripts/app-v11.mjs`. Этот документ описывает целевые границы, а не утверждает, что модули уже существуют.
 
