@@ -14,7 +14,6 @@ import {
   getRootScheme,
   syncLegacySchemeColors
 } from "./model/legacy-scheme.mjs";
-import { normalizeBlockStyle } from "./model/block-style-model.mjs";
 import { applyBlockStyleToElement as applyBlockStyleToElementView } from "./features/blocks/block-style-view.mjs";
 import { createBlockView } from "./features/blocks/block-view.mjs";
 import { serializeSchemeText } from "./features/text-sync/scheme-text.mjs";
@@ -233,7 +232,7 @@ import { createMarqueeSelectionController } from "./features/selection/marquee-s
 
   function blockStyle(block){ return normalizeBlockStyle(block, DEFAULT_BLOCK_STYLE); }
   function applyBlockStyleToElement(block, el){
-    applyBlockStyleToElementView(block, el, DEFAULT_BLOCK_STYLE);
+    applyBlockStyleToElementView(blockStyle(block), el);
   }
   function selectedBlock(){
     return currentScheme().blocks.find(b => b.id === state.selectedIds.block) || null;
@@ -448,7 +447,7 @@ import { createMarqueeSelectionController } from "./features/selection/marquee-s
     getViewState: () => ({
       tool: state.tool,
       selectedBlockIds: state.multiSelectedIds || [state.selectedIds.block],
-      connectStartBlockId: state.connectStart === state.selectedIds.block ? state.selectedIds.block : state.connectStart
+      connectStartBlockId: typeof state.connectStart === "string" ? state.connectStart : null
     }),
     applyStyle: applyBlockStyleToElement,
     onTextInput({ blockId, text }) {
@@ -481,8 +480,8 @@ import { createMarqueeSelectionController } from "./features/selection/marquee-s
     },
     onToggleSelect({ blockId }) {
       toggleSelectedBlock(blockId);
-      setSelectedConnection(null);
     },
+    onClearConnection() { setSelectedConnection(null); },
     onPanStart({ event }) { startPan(event); },
     onConnectBlock({ blockId }) {
       const block = currentScheme().blocks.find(item => item.id === blockId);
