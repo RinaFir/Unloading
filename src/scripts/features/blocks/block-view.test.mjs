@@ -126,6 +126,7 @@ test("emits text, color, port, toolbar and nested-scheme callbacks", () => {
   assert.deepEqual(calls.find(call => call.name === "color").payload, { blockId: "b-1", color: "#111111" });
   element.find(child => child.title === "Разложить текст на вложенные блоки").dispatch("click");
   assert.deepEqual(calls.find(call => call.name === "importText").payload, { blockId: "b-1" });
+  element.find(child => child.textContent === "ОТКРЫТЬ ↗").dispatch("click");
   element.find(child => child.title === "Открыть вложенную схему").dispatch("click");
   assert.deepEqual(calls.filter(call => call.name === "openChild").length, 2);
   element.find(child => child.title === "Дублировать").dispatch("click");
@@ -152,10 +153,10 @@ test("routes select, pan, drag and resize interactions through callbacks", () =>
   setViewState({ tool: "select", selectedBlockIds: [], connectStartBlockId: null });
   element.children[0].dispatch("pointerdown", {});
   assert.equal(calls.filter(call => call.name === "drag").length, 1);
-  const resizeEvent = {};
+  const resizeEvent = { pointerId: 17 };
   element.find(child => child.className === "block-card__resize-handle").dispatch("pointerdown", resizeEvent);
   const resizeCall = calls.find(call => call.name === "resize");
-  assert.equal(resizeCall.payload.event, resizeEvent);
+  assert.equal(resizeCall.payload.event.pointerId, 17);
   assert.equal(resizeCall.payload.blockId, "b-1");
 });
 
