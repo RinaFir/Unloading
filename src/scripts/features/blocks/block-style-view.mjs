@@ -1,7 +1,4 @@
-import { normalizeBlockStyle } from "../../model/block-style-model.mjs";
-
-export function applyBlockStyleToElement(block, element, defaultBlockStyle) {
-  const style = normalizeBlockStyle(block, defaultBlockStyle);
+export function applyBlockStyleToElement(style, element) {
   element.style.background = style.background;
   element.style.border = style.borderWidth + "px solid " + style.borderColor;
 
