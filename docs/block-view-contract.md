@@ -1,6 +1,6 @@
 # Архитектурный контракт блоков v11
 
-> Статус: **зафиксированный целевой контракт; реализация ещё не начата**.
+ > Статус: **частично реализован**. Нормализация стилей вынесена в `model/block-style-model.mjs`, применение нормализованного snapshot к DOM — в `features/blocks/block-style-view.mjs`, DOM одной карточки — в `features/blocks/block-view.mjs`. Renderer, commands и style panel ещё остаются в `app-v11.mjs`.
 >
 > Область: операции над блоками, DOM-представление одной карточки, отрисовка коллекции, выделение и оформление. Источник истины текущего поведения — `src/scripts/app-v11.mjs`. Этот документ описывает целевые границы, а не утверждает, что модули уже существуют.
 
@@ -170,6 +170,7 @@ Payload callbacks:
 | `onTextInput` | `{ blockId, text }` |
 | `onColorSelect` | `{ blockId, color }` |
 | `onSelect` | `{ blockId }` |
+| `onClearConnection` | без аргументов |
 | `onToggleSelect` | `{ blockId }` |
 | `onPanStart` | `{ event, blockId }` |
 | `onConnectBlock` | `{ blockId }` |
@@ -221,7 +222,7 @@ createBlockRenderer({
 Разделить три уровня:
 
 - `block-style-model.mjs`: правила legacy-нормализации/миграции данных стиля. Сейчас `normalizeBlockStyle` из `model/legacy-scheme.mjs` мутирует переданный блок и синхронизирует `block.color` с `block.style.background`. При переносе это поведение нельзя молча менять. Сначала сохранить его тестами; чистое вычисление snapshot можно добавить отдельно, если оно реально нужно.
-- `block-style-view.mjs`: применяет уже нормализованный snapshot к DOM-элементу. Не меняет модель.
+- `block-style-view.mjs`: применяет уже нормализованный snapshot к DOM-элементу. Не импортирует нормализатор и не меняет модель.
 - `block-style-panel.mjs`: отдельный UI-компонент панели настройки. Не является частью карточки блока и не должен попадать в `block-view.mjs`.
 
 ### 4.5 Composition root / orchestration
