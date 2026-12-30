@@ -41,6 +41,21 @@ src/
     │   ├── geometry.mjs
     │   └── geometry.test.mjs
     └── features/
+        ├── blocks/
+        │   ├── block-view.mjs
+        │   ├── block-view.test.mjs
+        │   ├── block-style-view.mjs
+        │   ├── block-style-view.test.mjs
+        │   ├── block-drag-controller.mjs
+        │   └── block-resize-controller.mjs
+        ├── canvas/
+        │   ├── viewport-controller.mjs
+        │   └── pan-controller.mjs
+        ├── selection/
+        │   ├── selection-controller.mjs
+        │   └── marquee-selection-controller.mjs
+        ├── workspace/
+        │   └── workspace-history.mjs
         ├── import/
         │   ├── import-parsers.mjs
         │   └── import-parsers.test.mjs
@@ -48,6 +63,9 @@ src/
         │   ├── appearance-themes.js
         │   └── appearance-runtime.js
         └── text-sync/
+            ├── scheme-text.mjs
+            ├── structured-text-parser.mjs
+            ├── scheme-diff.mjs
             └── text-sync-ui-v1.mjs
 core/
 ├── model.mjs
