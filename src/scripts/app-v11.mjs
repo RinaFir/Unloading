@@ -14,6 +14,7 @@ import {
   getRootScheme,
   syncLegacySchemeColors
 } from "./model/legacy-scheme.mjs";
+import { normalizeBlockStyle } from "./model/block-style-model.mjs";
 import { applyBlockStyleToElement as applyBlockStyleToElementView } from "./features/blocks/block-style-view.mjs";
 import { createBlockView } from "./features/blocks/block-view.mjs";
 import { serializeSchemeText } from "./features/text-sync/scheme-text.mjs";
