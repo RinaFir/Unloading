@@ -477,7 +477,6 @@ import { createMarqueeSelectionController } from "./features/selection/marquee-s
     },
     onSelect({ blockId }) {
       setSelectedBlock(blockId);
-      setSelectedConnection(null);
     },
     onToggleSelect({ blockId }) {
       toggleSelectedBlock(blockId);
