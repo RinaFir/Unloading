@@ -35,6 +35,19 @@ src/
     │   ├── scheme-merge.mjs
     │   └── scheme-merge.test.mjs
     └── features/
+        ├── blocks/
+        │   ├── block-commands.mjs
+        │   ├── block-commands.test.mjs
+        │   ├── block-drag-controller.mjs
+        │   ├── block-drag-controller.test.mjs
+        │   ├── block-renderer.mjs
+        │   ├── block-renderer.test.mjs
+        │   ├── block-resize-controller.mjs
+        │   ├── block-resize-controller.test.mjs
+        │   ├── block-style-view.mjs
+        │   ├── block-style-view.test.mjs
+        │   ├── block-view.mjs
+        │   └── block-view.test.mjs
         ├── appearance/
         │   ├── appearance-themes.js
         │   └── appearance-runtime.js
@@ -44,6 +57,8 @@ src/
         │   ├── viewport-controller.mjs
         │   └── viewport-controller.test.mjs
         ├── selection/
+        │   ├── marquee-selection-controller.mjs
+        │   ├── marquee-selection-controller.test.mjs
         │   ├── selection-controller.mjs
         │   └── selection-controller.test.mjs
         ├── import/
@@ -75,7 +90,11 @@ src/
 | `styles/components/connection-actions.css` | Панель действий со связями | Вынесен |
 | `styles/components/block-card.css` | Карточки блоков | Вынесен |
 | `styles/features/overlays.css` | Инспектор, экспорт, навигация, импорт и синхронизация | Вынесен; требует дальнейшего дробления |
-| `scripts/app-v11.mjs` | Точка входа v11 и оставшийся IIFE приложения | ES module; большая часть UI и команд пока остаётся здесь |
+| `scripts/app-v11.mjs` | Точка входа v11 и composition root | ES module; UI-оркестрация, wiring и часть feature-логики ещё остаются здесь |
+| `scripts/features/blocks/block-commands.mjs` | Модельные операции создания, удаления и дублирования блоков | Выделен; unit-тесты; не управляет DOM или UI-state |
+| `scripts/features/blocks/block-view.mjs` и `block-renderer.mjs` | DOM одной карточки и полная перерисовка коллекции | Выделены; renderer сообщает измерения через callback |
+| `scripts/features/blocks/block-drag-controller.mjs` и `block-resize-controller.mjs` | Жесты перемещения и изменения размера блока | Выделены; unit-тесты |
+| `scripts/features/selection/marquee-selection-controller.mjs` | Рамочное выделение | Выделен; unit-тесты |
 | `scripts/features/workspace/workspace-history.mjs` | Снимки состояния, Undo/Redo, сохранение и восстановление рабочего пространства | Выделен; зависимости передаются фабрике |
 | `scripts/features/canvas/viewport-controller.mjs` | Преобразование координат, pan/zoom, вписывание схемы, индикатор масштаба | Выделен; DOM-узлы и callbacks передаются фабрике |
 | `scripts/model/connection-geometry.mjs` | Геометрия точек подключения и кривых связей | Выделен; тестируется отдельно |
@@ -104,12 +123,17 @@ src/
 
 ## Что пока не сделано
 
-- Основной IIFE в `app-v11.mjs` ещё не разделён полностью: остаются блоки, связи, выделение, импортный UI/размещение, экспорт и DOM-инициализация.
-- `startPan` вынесен в `features/canvas/pan-controller.mjs`; drag/resize блоков и marquee selection пока остаются в IIFE.
-- Контроллер выделения вынесен; обработчики взаимодействий, которые инициируют/завершают drag, resize и marquee, пока остаются в IIFE.
+- Основной IIFE в `app-v11.mjs` ещё не разделён полностью: остаются orchestration блоков, style panel, связи, навигация, импортный UI/размещение, экспорт и DOM-инициализация.
+- `startPan`, drag/resize блоков и marquee selection вынесены в отдельные контроллеры.
+- Контроллеры selection и marquee вынесены; composition root связывает их callbacks с остальным приложением.
 - CSS v11 разделён на 9 файлов; `features/overlays.css` пока укрупнён.
 - `src/` ещё не является единственным источником deploy-страницы.
 - Сборщик и автоматическая генерация deploy-HTML не созданы.
 - Проверки циклических/запрещённых импортов ещё не добавлены.
 
 См. также [аудит v11](../docs/v11-architecture-audit.md) и [план BEM-архитектуры](../docs/bem-architecture.md).
+
+
+## Актуализация 2026-12-31
+
+Команды блоков выделены в `features/blocks/block-commands.mjs`. Модуль выполняет только операции над переданной схемой; смена инструмента, выделение, render, фокус и history остаются в `app-v11.mjs`. `deleteSelected` и `duplicateSelected` намеренно остаются UI-оркестрацией. Тесты команд входят в glob-проверку `src/scripts/features/blocks/*.test.mjs`; workflow также проверяет синтаксис нового модуля.
