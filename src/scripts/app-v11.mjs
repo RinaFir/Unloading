@@ -18,6 +18,7 @@ import { normalizeBlockStyle } from "./model/block-style-model.mjs";
 import { applyBlockStyleToElement as applyBlockStyleToElementView } from "./features/blocks/block-style-view.mjs";
 import { createBlockView } from "./features/blocks/block-view.mjs";
 import { createBlockRenderer } from "./features/blocks/block-renderer.mjs";
+import { createBlockCommands } from "./features/blocks/block-commands.mjs";
 import { serializeSchemeText } from "./features/text-sync/scheme-text.mjs";
 import { createStructuredTextParser } from "./features/text-sync/structured-text-parser.mjs";
 import { buildStructuredDiff } from "./features/text-sync/scheme-diff.mjs";
@@ -396,16 +397,17 @@ import { createMarqueeSelectionController } from "./features/selection/marquee-s
   window.addEventListener("error", event=>showEditorError("JavaScript",event.error || event.message));
   window.addEventListener("unhandledrejection", event=>showEditorError("Асинхронная операция",event.reason));
 
+  const blockCommands = createBlockCommands({
+    createId: uid,
+    palette: PALETTE,
+    defaultBlockStyle: DEFAULT_BLOCK_STYLE,
+    normalizeScheme
+  });
+
   function addBlockAt(pos){
-    let stage="получение схемы";
+    let stage="создание модели блока";
     try{
-      const s = currentScheme();
-      if(!s) throw new Error("Активная схема не найдена");
-      stage="создание модели блока";
-      const color = PALETTE[Math.floor(Math.random() * PALETTE.length)];
-      const block = { id: uid(), x: pos.x-30, y: pos.y-22, w: 60, h: 30, text: "", color,
-        style: Object.assign({}, DEFAULT_BLOCK_STYLE, { background: color }) };
-      s.blocks.push(block);
+      const block = blockCommands.addBlockAt(currentScheme(), pos);
       state.stylePanelOpen = false;
       stage="переключение инструмента";
       state.tool = "select"; document.body.classList.remove("connect-mode"); updateToolButtons(); updateCursor(); updateColorPanelMode();
@@ -421,18 +423,16 @@ import { createMarqueeSelectionController } from "./features/selection/marquee-s
     }
   }
   function deleteBlock(id){
-    const s = currentScheme();
-    s.blocks = s.blocks.filter(b=>b.id!==id);
-    s.connections = s.connections.filter(c=>c.fromId!==id && c.toId!==id);
-    if (state.selectedIds.block === id) { state.selectedIds.block = null; state.multiSelectedIds=(state.multiSelectedIds||[]).filter(item=>item!==id); }
+    blockCommands.deleteBlock(currentScheme(), id);
+    if (state.selectedIds.block === id) {
+      state.selectedIds.block = null;
+      state.multiSelectedIds=(state.multiSelectedIds||[]).filter(item=>item!==id);
+    }
     render();
   }
   function duplicateBlock(id){
-    const s = currentScheme();
-    const b = s.blocks.find(x=>x.id===id);
-    if (!b) return;
-    const copy = Object.assign({}, b, { id: uid(), x: b.x+26, y: b.y+26, childSchema: b.childSchema ? normalizeScheme(b.childSchema) : null });
-    s.blocks.push(copy);
+    const copy = blockCommands.duplicateBlock(currentScheme(), id);
+    if (!copy) return;
     state.selectedIds.block = copy.id; state.multiSelectedIds=[copy.id];
     render();
   }
