@@ -56,6 +56,7 @@ jobs:
           node --check src/scripts/features/selection/marquee-selection-controller.mjs
           node --check src/scripts/features/blocks/block-drag-controller.mjs
           node --check src/scripts/features/blocks/block-commands.mjs
+          node --check src/scripts/features/blocks/block-style-panel.mjs
           node --check src/scripts/features/blocks/block-resize-controller.mjs
           node --check src/scripts/utils/text.mjs
           node --check src/scripts/utils/math.mjs
