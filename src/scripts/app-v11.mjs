@@ -106,6 +106,7 @@ import { createMarqueeSelectionController } from "./features/selection/marquee-s
   const colorLabel = document.getElementById("colorLabel");
   const connActionBar = document.getElementById("connActionBar");
   const stylePanel = document.getElementById("stylePanel");
+  let stylePanelController = null;
   const selectionController = createSelectionController({
     state,
     getCurrentScheme: currentScheme,
@@ -297,7 +298,6 @@ import { createMarqueeSelectionController } from "./features/selection/marquee-s
     stylePanel.style.bottom = "auto";
   }
 
-  let stylePanelController = null;
   function syncStylePanel(){
     stylePanelController?.sync();
   }
