@@ -258,44 +258,7 @@ import { createMarqueeSelectionController } from "./features/selection/marquee-s
     windowRef: window
   });
   function positionStylePanel(){
-    // Панель закреплена у правого края и не следует за блоком.
-    return;
-    if (state.stylePanelManual) return;
-    const b = selectedBlock();
-    const el = b && document.getElementById("block-" + b.id);
-    if (!b || !el || stylePanel.classList.contains("block-style-panel--hidden")) return;
-
-    const vr = viewport.getBoundingClientRect();
-    const br = el.getBoundingClientRect();
-    const gap = 10, margin = 8;
-    const mobile = window.matchMedia("(max-width: 600px)").matches;
-    const panelW = stylePanel.offsetWidth || (mobile ? 178 : 216);
-    const panelH = stylePanel.offsetHeight || 180;
-
-    // Prefer the side with more free room; never cover the selected block itself.
-    const rightSpace = vr.right - br.right;
-    const leftSpace = br.left - vr.left;
-    let left;
-    if (rightSpace >= panelW + gap) left = br.right + gap;
-    else if (leftSpace >= panelW + gap) left = br.left - panelW - gap;
-    else left = rightSpace >= leftSpace ? br.right + gap : br.left - panelW - gap;
-
-    let top = br.top + Math.min(8, Math.max(0, br.height * .12));
-    // On narrow screens, prefer above/below the block when a side placement is impossible.
-    if (mobile && rightSpace < panelW + gap && leftSpace < panelW + gap){
-      const below = vr.bottom - br.bottom;
-      const above = br.top - vr.top;
-      top = below >= Math.min(panelH, 150) + gap
-        ? br.bottom + gap
-        : br.top - Math.min(panelH, 150) - gap;
-    }
-
-    left = clamp(left, vr.left + margin, Math.max(vr.left + margin, vr.right - panelW - margin));
-    top = clamp(top, vr.top + margin, Math.max(vr.top + margin, vr.bottom - panelH - margin));
-    stylePanel.style.left = Math.round(left) + "px";
-    stylePanel.style.top = Math.round(top) + "px";
-    stylePanel.style.right = "auto";
-    stylePanel.style.bottom = "auto";
+    // Панель использует фиксированное CSS-положение; автоматическое позиционирование отключено.
   }
 
   function syncStylePanel(){
