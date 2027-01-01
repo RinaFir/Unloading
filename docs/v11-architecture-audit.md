@@ -6,7 +6,7 @@
 ## 1. Область аудита и границы версий
 
 - Пользовательская точка входа остаётся `ploskost_dorabotka_interactions_v11.html`.
-- Основная логика v11 остаётся в `src/scripts/app-v11.mjs` как ES module с основным IIFE. Из него вынесены нормализация стилей, применение стиля к DOM, создание одной карточки и полный рендер коллекции блоков. Команды блоков и style panel всё ещё остаются внутри IIFE.
+- Основная логика v11 остаётся в `src/scripts/app-v11.mjs` как ES module с основным IIFE. Из него вынесены нормализация стилей, применение стиля к DOM, создание одной карточки и полный рендер коллекции блоков. Команды блоков и UI панели оформления вынесены в feature-модули; composition root сохраняет модельные side effects и связывание callbacks.
 - В HTML остаются четыре JS-подключения: два внешних скрипта оформления, ES module `src/scripts/app-v11.mjs` и ES-модуль `src/scripts/features/text-sync/text-sync-ui-v1.mjs`.
 - Вынесенный IIFE содержит около 147 объявленных именованных функций по статическому поиску. Это инвентаризационная оценка, а не число функций, гарантированно вызываемых в runtime.
 - Внешние активные зависимости v11: `src/scripts/features/appearance/appearance-themes.js`, `src/scripts/features/appearance/appearance-runtime.js`, `src/scripts/app-v11.mjs`, `src/scripts/utils/text.mjs`, `src/scripts/features/text-sync/text-sync-ui-v1.mjs`, `core/model.mjs`, `core/text-sync.mjs`.
@@ -25,7 +25,7 @@
 | Блоки | `addBlockAt`, `deleteBlock`, `duplicateBlock`, `deleteSelected`, `duplicateSelected`; `createBlockView` в `features/blocks/block-view.mjs`; `createBlockRenderer` в `features/blocks/block-renderer.mjs` | Команды остаются в IIFE; DOM одной карточки и полная перерисовка коллекции вынесены в отдельные модули |
 | Связи | `addConnection`, `connectionGeometry`, `deleteConnection`, `renderConnections`, `renderConnectionActionBar`, `drawArrowHead` | Модель связей, геометрия, SVG и действия над связями |
 | Схемы и навигация | `renderBreadcrumb`, `navigateToLevel`, `openChildScheme`, `renderTabs`, `addScheme`, `switchScheme`, `deleteScheme`, `renameScheme` | Переключение схем, вложенность и навигация |
-| Инструменты и оформление | `applyGlobalBlockWidth`, `syncStylePanel`, `renderColorRow`, `renderWidthRow`, `setTool`, `updateCursor`; `normalizeBlockStyle` в `model/block-style-model.mjs`; DOM-оформление в `features/blocks/block-style-view.mjs` | Модель стиля и применение к DOM вынесены; панель стилей и глобальные настройки остаются в IIFE |
+| Инструменты и оформление | `applyGlobalBlockWidth`, `syncStylePanel`, `renderColorRow`, `renderWidthRow`, `setTool`, `updateCursor`; `normalizeBlockStyle` в `model/block-style-model.mjs`; DOM-оформление в `features/blocks/block-style-view.mjs` | Модель стиля и применение к DOM вынесены; глобальные настройки остаются в IIFE; UI-поведение панели вынесено в `features/blocks/block-style-panel.mjs` |
 | Импорт и текст | `parseStructuredText`, `buildStructuredDiff`, `applyStructuredText`, `parseJSONImport`, `parseHTMLImport`, `findAppendConflicts`, `remapAppendConflictingIds`, `startJSONPlacement`, `applyTextImport` | Разбор входных данных, diff, конфликты ID и размещение |
 | Экспорт | `downloadJSON`, `exportHTML`, `exportCurrent`, `exportAll`, `exportPNG` | Сериализация и генерация файлов |
 | Общий рендер | `render`, `renderTabs`, `renderBlocks`, `renderConnections`, `renderStrokes` | Синхронизация DOM с состоянием |
@@ -220,3 +220,8 @@
 В `app-v11.mjs` сохранены внешние сценарии: добавление переключает инструмент, обновляет выделение, запускает render и фокусирует поле текста; удаление синхронизирует selection и вызывает render; дублирование выделяет копию и вызывает render. `deleteSelected` и `duplicateSelected` не перенесены, поскольку это UI-оркестрация, а не модельные команды.
 
 Добавлены unit-тесты для координат/стиля нового блока, удаления связей с удалённым блоком, дублирования вложенной схемы и отсутствия UI-побочных эффектов. Workflow теперь явно проверяет синтаксис `block-commands.mjs`. CI на новом HEAD пока ожидает подтверждения; до этого браузерная и полная интеграционная проверка не отмечаются как пройденные.
+
+
+## 10. Перенос панели оформления
+
+`features/blocks/block-style-panel.mjs` реализует синхронизацию UI, открытие/закрытие, сворачивание, ручное перемещение и callbacks изменения полей. `app-v11.mjs` сохраняет выбор блока, изменение модели, применение стиля к DOM, перерасчёт размеров, перерисовку связей и историю. Общая ширина блоков остаётся отдельной настройкой. Добавлены unit tests; результат браузерного CI для текущего HEAD необходимо проверить отдельно.
