@@ -639,3 +639,40 @@ test("v11: resize изменяет размер блока и сохраняет
   assert.deepEqual(pageErrors, [], "В браузере появились ошибки: " + pageErrors.join("\\n"));
   await context.close();
 });
+
+test("v11: вынесенная панель оформления управляет стилем выбранного блока", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
+  await page.goto(origin + ENTRY);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await waitForEditor(page, pageErrors);
+
+  await page.locator("#btnCreateFirstBlock").click();
+  const block = page.locator("#blocksLayer > .block-card").first();
+  await block.waitFor({ state: "visible" });
+
+  await page.locator("#btnToggleBlockStyles").click();
+  await page.locator("#btnOpenStylePanel").click();
+  const panel = page.locator("#stylePanel");
+  await panel.waitFor({ state: "visible" });
+  const fontSize = page.locator("#fontSize");
+  assert.equal(await fontSize.isDisabled(), false, "Поле размера шрифта должно быть доступно для выбранного блока");
+
+  await fontSize.fill("24");
+  await page.waitForFunction(() => {
+    const block = window.ploskostEditor.getCurrentScheme().blocks[0];
+    return block.style?.fontSize === 24;
+  });
+  assert.equal(await block.locator(".block-card__text").evaluate(element => element.style.fontSize), "24px");
+
+  await page.locator("#btnStylePanel").click();
+  assert.equal(await panel.evaluate(element => element.classList.contains("block-style-panel--collapsed")), true);
+  await page.locator("#btnCloseStylePanel").click();
+  assert.equal(await panel.evaluate(element => element.classList.contains("block-style-panel--hidden")), true);
+  assert.deepEqual(pageErrors, [], "При работе с вынесенной панелью оформления возникли JavaScript-ошибки");
+  await context.close();
+});
