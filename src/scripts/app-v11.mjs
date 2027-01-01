@@ -19,6 +19,7 @@ import { applyBlockStyleToElement as applyBlockStyleToElementView } from "./feat
 import { createBlockView } from "./features/blocks/block-view.mjs";
 import { createBlockRenderer } from "./features/blocks/block-renderer.mjs";
 import { createBlockCommands } from "./features/blocks/block-commands.mjs";
+import { createBlockStylePanel } from "./features/blocks/block-style-panel.mjs";
 import { serializeSchemeText } from "./features/text-sync/scheme-text.mjs";
 import { createStructuredTextParser } from "./features/text-sync/structured-text-parser.mjs";
 import { buildStructuredDiff } from "./features/text-sync/scheme-diff.mjs";
@@ -240,6 +241,21 @@ import { createMarqueeSelectionController } from "./features/selection/marquee-s
   function selectedBlock(){
     return currentScheme().blocks.find(b => b.id === state.selectedIds.block) || null;
   }
+  stylePanelController = createBlockStylePanel({
+    panel: stylePanel,
+    hint: styleHint,
+    inputs: styleInputs,
+    openButton: document.getElementById("btnOpenStylePanel"),
+    toggleButton: document.getElementById("btnStylePanel"),
+    closeButton: document.getElementById("btnCloseStylePanel"),
+    locateButton: document.getElementById("btnStylePanelLocate"),
+    header: stylePanel.querySelector(".block-style-panel__header"),
+    state,
+    getSelectedBlock: selectedBlock,
+    getBlockStyle: blockStyle,
+    onStyleChange: updateSelectedBlockStyle,
+    windowRef: window
+  });
   function positionStylePanel(){
     // Панель закреплена у правого края и не следует за блоком.
     return;
@@ -281,19 +297,9 @@ import { createMarqueeSelectionController } from "./features/selection/marquee-s
     stylePanel.style.bottom = "auto";
   }
 
+  let stylePanelController = null;
   function syncStylePanel(){
-    const b = selectedBlock();
-    if (state.selectedIds.connection) state.stylePanelOpen = false;
-    const visible = state.blockStylesActive && state.stylePanelOpen && !state.selectedIds.connection;
-    stylePanel.classList.toggle("block-style-panel--hidden", !visible);
-    styleHint.textContent = b ? "Изменения оформления применяются к выбранному блоку." : "Общая ширина применяется ко всем блокам.";
-    Object.entries(styleInputs).forEach(([key,input]) => {
-      input.disabled = !b;
-      if (!b) return;
-      const st = blockStyle(b);
-      input.value = st[key];
-    });
-    if (visible && !state.stylePanelManual) requestAnimationFrame(positionStylePanel);
+    stylePanelController?.sync();
   }
   function updateSelectedBlockStyle(key, value){
     const b = selectedBlock();
@@ -1548,12 +1554,6 @@ import { createMarqueeSelectionController } from "./features/selection/marquee-s
     state.blockStylesActive=!state.blockStylesActive;
     syncBlockStylesActivation();
   });
-  document.getElementById("btnOpenStylePanel").addEventListener("click", ()=>{
-    if(!state.blockStylesActive)return;
-    state.stylePanelOpen = !state.stylePanelOpen;
-    stylePanel.classList.remove("block-style-panel--collapsed");
-    syncStylePanel();
-  });
   document.getElementById("btnZoomIn").addEventListener("click", ()=>{ const r=viewport.getBoundingClientRect(); zoomAt(r.left+r.width/2, r.top+r.height/2, 1.2); });
   document.getElementById("btnZoomOut").addEventListener("click", ()=>{ const r=viewport.getBoundingClientRect(); zoomAt(r.left+r.width/2, r.top+r.height/2, 1/1.2); });
   document.getElementById("btnFit").addEventListener("click", fitToContent);
@@ -1569,42 +1569,6 @@ import { createMarqueeSelectionController } from "./features/selection/marquee-s
   document.getElementById("btnDoExportPNG").addEventListener("click", ()=>{ exportPNG(); document.getElementById("exportPanel").classList.add("export-panel--hidden"); document.getElementById("btnExportMenu").setAttribute("aria-expanded","false"); });
   document.getElementById("btnCloseExport").addEventListener("click", ()=>{document.getElementById("exportPanel").classList.add("export-panel--hidden");document.getElementById("btnExportMenu").setAttribute("aria-expanded","false");});
   document.getElementById("btnToolPanel").addEventListener("click", ()=> document.getElementById("toolpanel").classList.toggle("toolbar--collapsed"));
-  document.getElementById("btnStylePanel").addEventListener("click", ()=> stylePanel.classList.toggle("block-style-panel--collapsed"));
-  document.getElementById("btnCloseStylePanel").addEventListener("click", ()=>{
-    state.stylePanelOpen=false;
-    stylePanel.classList.remove("block-style-panel--collapsed");
-    syncStylePanel();
-  });
-  document.getElementById("btnStylePanelLocate").addEventListener("click", ()=>{
-    state.stylePanelManual=false; stylePanel.classList.remove("block-style-panel--manual-position"); positionStylePanel();
-  });
-  const stylePanelHead=stylePanel.querySelector(".block-style-panel__header");
-  stylePanelHead.addEventListener("pointerdown", e=>{
-    if(e.target.closest("button")) return;
-    e.preventDefault();
-    const r=stylePanel.getBoundingClientRect(), sx=e.clientX, sy=e.clientY;
-    const startLeft=r.left, startTop=r.top;
-    stylePanel.setPointerCapture?.(e.pointerId);
-    function move(ev){
-      const maxLeft=window.innerWidth-stylePanel.offsetWidth-8;
-      const maxTop=window.innerHeight-stylePanel.offsetHeight-8;
-      const left=clamp(startLeft+(ev.clientX-sx),8,Math.max(8,maxLeft));
-      const top=clamp(startTop+(ev.clientY-sy),8,Math.max(8,maxTop));
-      stylePanel.style.left=Math.round(left)+"px"; stylePanel.style.top=Math.round(top)+"px";
-      stylePanel.style.right="auto"; stylePanel.style.bottom="auto";
-      state.stylePanelManual=true; stylePanel.classList.add("block-style-panel--manual-position");
-    }
-    function up(){
-      window.removeEventListener("pointermove",move);
-      window.removeEventListener("pointerup",up);
-    }
-    window.addEventListener("pointermove",move);
-    window.addEventListener("pointerup",up);
-  });
-  Object.entries(styleInputs).forEach(([key,input]) => {
-    input.addEventListener("input", ()=> updateSelectedBlockStyle(key, input.value));
-    input.addEventListener("change", ()=> updateSelectedBlockStyle(key, input.value));
-  });
   document.getElementById("btnImport").addEventListener("click", ()=> document.getElementById("fileInput").click());
   document.getElementById("btnTextImport").addEventListener("click",()=>openTextImporter(null));
   document.getElementById("importModeText").addEventListener("click",()=>openTextImporter(null));
