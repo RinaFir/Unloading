@@ -11,23 +11,23 @@ function layerOf(file) {
   if (name === "src/scripts/app-v11.mjs") return { layer: "composition-root" };
   if (name.startsWith(ROOT + "utils/")) return { layer: "utils" };
   if (name.startsWith(ROOT + "model/")) return { layer: "model" };
-  const match = name.match(/^src\\/scripts\\/features\\/([^/]+)\\//);
+  const match = name.match(/^src\/scripts\/features\/([^/]+)\//);
   if (match) return { layer: "features", feature: match[1] };
   return null;
 }
 
 function isExternal(value) {
   return !value || value.startsWith("#") || value.startsWith("//") ||
-    /^[a-z][a-z\\d+.-]*:/i.test(value) ||
+    /^[a-z][a-z\d+.-]*:/i.test(value) ||
     (!value.startsWith("./") && !value.startsWith("../") && !value.startsWith("/"));
 }
 
 function getImports(source) {
   const result = [];
-  for (const match of source.matchAll(/\\b(?:import|export)\\s+(?:[\\s\\S]*?\\s+from\\s*)?["']([^"']+)["']/g)) {
+  for (const match of source.matchAll(/\b(?:import|export)\s+(?:[\s\S]*?\s+from\s*)?["']([^"']+)["']/g)) {
     result.push({ specifier: match[1], kind: "module-import" });
   }
-  for (const match of source.matchAll(/\\bimport\\s*\\(\\s*["']([^"']+)["']\\s*\\)/g)) {
+  for (const match of source.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)) {
     result.push({ specifier: match[1], kind: "dynamic-import" });
   }
   return result;
@@ -70,7 +70,7 @@ export function analyzeModuleArchitecture(input) {
   const issues = [];
 
   for (const [file, source] of files) {
-    if (!file.startsWith(ROOT) || !/\\.(?:mjs|js)$/i.test(file)) continue;
+    if (!file.startsWith(ROOT) || !/\.(?:mjs|js)$/i.test(file)) continue;
     const from = layerOf(file);
     if (!from) {
       issues.push({ type: "unclassified-module", from: file, message: "Модуль не относится к разрешённому слою" });
@@ -130,7 +130,7 @@ if (process.argv[1] && import.meta.url === new URL("file://" + path.resolve(proc
     for (const entry of await readdir(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) await walk(full);
-      else if (/\\.(?:mjs|js)$/i.test(entry.name)) {
+      else if (/\.(?:mjs|js)$/i.test(entry.name)) {
         const name = path.relative(process.cwd(), full).split(path.sep).join("/");
         files.set(name, await readFile(full, "utf8"));
       }
