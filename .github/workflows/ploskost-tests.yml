@@ -49,6 +49,7 @@ jobs:
           node --check core/navigation.mjs
           node --check editor_v12.mjs
           node --check src/scripts/app-v11.mjs
+          node --check tools/check-module-architecture.mjs
           node --check src/scripts/features/canvas/viewport-controller.mjs
           node --check src/scripts/features/canvas/pan-controller.mjs
           node --check src/scripts/features/workspace/workspace-history.mjs
