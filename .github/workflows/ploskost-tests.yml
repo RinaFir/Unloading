@@ -72,10 +72,12 @@ jobs:
           node --check src/scripts/features/text-sync/text-sync-ui-v1.mjs
       - name: Проверка DOM-контракта v11
         run: node tools/check-dom-contract.mjs
+      - name: Проверка архитектуры модулей
+        run: node tools/check-module-architecture.mjs
       - name: Установка AST-анализатора
         run: npm install --no-save --no-package-lock acorn acorn-walk eslint-scope
       - name: Модульные тесты
-        run: node --test core/*.test.mjs ./*.test.mjs src/scripts/utils/*.test.mjs src/scripts/model/*.test.mjs src/scripts/features/text-sync/*.test.mjs src/scripts/features/import/*.test.mjs src/scripts/features/canvas/*.test.mjs src/scripts/features/selection/*.test.mjs src/scripts/features/blocks/*.test.mjs src/scripts/features/workspace/*.test.mjs tests/link-graph.test.mjs tests/function-call-graph.test.mjs tests/dom-contract.test.mjs
+        run: node --test core/*.test.mjs ./*.test.mjs src/scripts/utils/*.test.mjs src/scripts/model/*.test.mjs src/scripts/features/text-sync/*.test.mjs src/scripts/features/import/*.test.mjs src/scripts/features/canvas/*.test.mjs src/scripts/features/selection/*.test.mjs src/scripts/features/blocks/*.test.mjs src/scripts/features/workspace/*.test.mjs tests/link-graph.test.mjs tests/function-call-graph.test.mjs tests/dom-contract.test.mjs tests/module-architecture.test.mjs
       - name: Построение карты вызовов функций
         run: |
           node tools/analyze-function-calls.mjs --write
