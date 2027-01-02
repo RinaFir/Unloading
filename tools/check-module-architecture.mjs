@@ -43,7 +43,7 @@ export function analyzeModuleArchitecture(input) {
   const files=new Map(entries.map(([file,source])=>[normalizePath(file),String(source)]));
   const knownFiles=new Set(files.keys()),graph=new Map(),issues=[],legacyImports=[];
   for(const [file,source] of files){
-    if(!file.startsWith(ROOT)||!/\\.(?:mjs|js)$/i.test(file)||/\\.test\\.mjs$/i.test(file))continue;
+    if(!file.startsWith(ROOT)||!/\.(?:mjs|js)$/i.test(file)||/\.test\.mjs$/i.test(file))continue;
     const from=layerOf(file);
     if(!from){issues.push({type:"unclassified-module",from:file,message:"Модуль не относится к разрешённому слою"});graph.set(file,[]);continue;}
     const dependencies=[];
@@ -68,7 +68,7 @@ export function analyzeModuleArchitecture(input) {
 }
 if(process.argv[1]&&import.meta.url===new URL("file://"+path.resolve(process.argv[1])).href){
   const {readdir,readFile}=await import("node:fs/promises"),files=new Map();
-  async function walk(dir){for(const entry of await readdir(dir,{withFileTypes:true})){const full=path.join(dir,entry.name);if(entry.isDirectory())await walk(full);else if(/\\.(?:mjs|js)$/i.test(entry.name)&&!/\\.test\\.mjs$/i.test(entry.name)){const name=path.relative(process.cwd(),full).split(path.sep).join("/");files.set(name,await readFile(full,"utf8"));}}}
+  async function walk(dir){for(const entry of await readdir(dir,{withFileTypes:true})){const full=path.join(dir,entry.name);if(entry.isDirectory())await walk(full);else if(/\.(?:mjs|js)$/i.test(entry.name)&&!/\.test\.mjs$/i.test(entry.name)){const name=path.relative(process.cwd(),full).split(path.sep).join("/");files.set(name,await readFile(full,"utf8"));}}}
   await walk(path.resolve("src/scripts"));const result=analyzeModuleArchitecture(files);
   console.log("[Проверка архитектуры модулей] Модулей: "+result.stats.modules+"; локальных импортов: "+result.stats.imports+"; циклов: "+result.stats.cycles);
   for(const entry of result.legacyImports)console.warn("[Переходная зависимость] "+entry.from+" → "+entry.target);
